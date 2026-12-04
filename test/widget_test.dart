@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:vocabulaire/theme/app_theme.dart';
-import 'package:vocabulaire/views/widgets/app_scaffold.dart';
-import 'package:vocabulaire/views/widgets/primary_action_button.dart';
-import 'package:vocabulaire/views/widgets/text_link_button.dart';
+import 'package:vocabulaire/core/theme/app_theme.dart';
+import 'package:vocabulaire/core/widgets/app_scaffold.dart';
+import 'package:vocabulaire/core/widgets/primary_action_button.dart';
+import 'package:vocabulaire/core/widgets/text_link_button.dart';
 
 void main() {
   testWidgets('AppTheme.light and AppTheme.dark build without throwing', (
@@ -14,37 +14,38 @@ void main() {
     expect(AppTheme.dark, isNotNull);
   });
 
-  testWidgets('AppScaffold renders back-link, body content and reacts to taps', (
-    tester,
-  ) async {
-    var tapped = false;
+  testWidgets(
+    'AppScaffold renders back-link, body content and reacts to taps',
+    (tester) async {
+      var tapped = false;
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        home: AppScaffold(
-          backLabel: 'Zurück',
-          body: Column(
-            children: [
-              const Text('Vocabulaire'),
-              PrimaryActionButton(
-                label: "Los geht's",
-                onPressed: () => tapped = true,
-              ),
-              TextLinkButton(label: 'Mehr', onPressed: () {}),
-            ],
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          home: AppScaffold(
+            backLabel: 'Zurück',
+            body: Column(
+              children: [
+                const Text('Vocabulaire'),
+                PrimaryActionButton(
+                  label: "Los geht's",
+                  onPressed: () => tapped = true,
+                ),
+                TextLinkButton(label: 'Mehr', onPressed: () {}),
+              ],
+            ),
           ),
         ),
-      ),
-    );
+      );
 
-    expect(find.text('Vocabulaire'), findsOneWidget);
-    expect(find.text('← Zurück'), findsOneWidget);
+      expect(find.text('Vocabulaire'), findsOneWidget);
+      expect(find.text('← Zurück'), findsOneWidget);
 
-    await tester.tap(find.text("Los geht's"));
-    await tester.pump();
+      await tester.tap(find.text("Los geht's"));
+      await tester.pump();
 
-    expect(tapped, isTrue);
-  });
+      expect(tapped, isTrue);
+    },
+  );
 }
