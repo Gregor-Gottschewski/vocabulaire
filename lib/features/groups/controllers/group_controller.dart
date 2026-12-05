@@ -7,7 +7,7 @@ import 'package:uuid/uuid.dart';
 import 'package:vocabulaire/features/boxes/models/vocabulary_box.dart';
 import 'package:vocabulaire/features/groups/models/vocabulary_group.dart';
 import 'package:vocabulaire/core/errors/app_exception.dart';
-import 'package:vocabulaire/core/services/app_paths.dart';
+import 'package:vocabulaire/features/vocabulary/services/vocabulary_audio_service.dart';
 import 'package:vocabulaire/features/vocabulary/services/audio_upload_queue_service.dart';
 import 'package:vocabulaire/features/boxes/services/box_sync_service.dart';
 import 'package:vocabulaire/features/groups/services/group_sync_service.dart';
@@ -104,10 +104,7 @@ class GroupController {
     if (_isLocal(groupId)) {
       for (final box in _boxesForGroup(groupId)) {
         await _localBoxes.delete(box.id);
-        for (final vocabulary in box.vocabularies) {
-          final audio = AppPaths.audioFile(vocabulary.id);
-          if (await audio.exists()) await audio.delete();
-        }
+        await VocabularyAudioService.instance.deleteLocalAll(box.vocabularies);
       }
       await _localGroups.delete(groupId);
     } else {
@@ -187,9 +184,11 @@ class GroupController {
       for (final box in boxes) {
         await _localBoxes.delete(box.id);
         for (final vocabulary in box.vocabularies) {
-          if (AppPaths.audioFile(vocabulary.id).existsSync()) {
-            _audioUploadQueue.enqueue(newGroupId, box.id, vocabulary.id);
-          }
+          VocabularyAudioService.instance.enqueueUpload(
+            newGroupId,
+            box.id,
+            vocabulary.id,
+          );
         }
       }
       await _localGroups.delete(groupId);

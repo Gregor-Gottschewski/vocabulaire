@@ -18,7 +18,7 @@ import 'package:vocabulaire/core/services/app_paths.dart';
 import 'package:vocabulaire/features/review/views/review_summary_view.dart';
 import 'package:vocabulaire/core/widgets/primary_action_button.dart';
 
-import 'package:vocabulaire/features/vocabulary/services/audio_upload_queue_service.dart';
+import 'package:vocabulaire/features/vocabulary/services/vocabulary_audio_service.dart';
 import 'package:vocabulaire/features/vocabulary/services/tts_service.dart';
 import 'package:vocabulaire/core/theme/app_page_route.dart';
 import 'package:vocabulaire/core/theme/app_spacing.dart';
@@ -233,18 +233,15 @@ class _ReviewViewState extends State<ReviewView>
     setState(() => _generatingAudio = true);
 
     try {
-      await TtsService.instance.synthesizeAndSave(
+      final audio = VocabularyAudioService.instance;
+      await audio.synthesize(
         text: text,
-        cardId: vocabularyId,
-        languageId: language.code,
-        destination: AppPaths.audioFile(vocabularyId),
+        languageCode: language.code,
+        vocabularyId: vocabularyId,
+        destination: audio.file(vocabularyId),
       );
       if (!BoxController().isLocal(widget.boxKey)) {
-        AudioUploadQueueService.instance.enqueue(
-          box.groupId,
-          widget.boxKey,
-          vocabularyId,
-        );
+        audio.enqueueUpload(box.groupId, widget.boxKey, vocabularyId);
       }
     } on AppException catch (e) {
       if (!mounted) return;
@@ -434,7 +431,7 @@ class _ReviewViewState extends State<ReviewView>
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.gapMedium,),
+        const SizedBox(height: AppSpacing.gapMedium),
         Row(
           children: [
             Expanded(

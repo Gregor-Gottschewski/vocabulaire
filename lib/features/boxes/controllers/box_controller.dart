@@ -1,12 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:fsrs/fsrs.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:uuid/uuid.dart';
 import 'package:vocabulaire/features/boxes/models/vocabulary_box.dart';
-import 'package:vocabulaire/core/services/app_paths.dart';
-import 'package:vocabulaire/features/vocabulary/services/audio_upload_queue_service.dart';
+import 'package:vocabulaire/features/vocabulary/services/vocabulary_audio_service.dart';
+import 'package:vocabulaire/features/vocabulary/models/card_data.dart';
 import 'package:vocabulaire/features/boxes/services/box_sync_service.dart';
 import 'package:vocabulaire/features/auth/services/local_ownership_service.dart';
 import 'package:vocabulaire/features/vocabulary/services/vocabulary_sync_service.dart';
@@ -21,8 +20,7 @@ class BoxController {
   final LocalOwnershipService _ownership = LocalOwnershipService.instance;
   final BoxSyncService _boxSync = BoxSyncService.instance;
   final VocabularySyncService _vocabSync = VocabularySyncService.instance;
-  final AudioUploadQueueService _audioUploadQueue =
-      AudioUploadQueueService.instance;
+  final VocabularyAudioService _audio = VocabularyAudioService.instance;
 
   /// All boxes across both backends.
   List<VocabularyBox> get boxes => [..._localBoxes, ..._onlineBoxes];
@@ -99,9 +97,7 @@ class BoxController {
             box.vocabularies,
           );
           for (final vocabulary in box.vocabularies) {
-            if (AppPaths.audioFile(vocabulary.id).existsSync()) {
-              _audioUploadQueue.enqueue(box.groupId, box.id, vocabulary.id);
-            }
+            _audio.enqueueUpload(box.groupId, box.id, vocabulary.id);
           }
         }
       } else {
@@ -118,10 +114,7 @@ class BoxController {
 
     if (_isLocal(boxId)) {
       _localBox.delete(boxId);
-      for (final vocabulary in box.vocabularies) {
-        final audio = AppPaths.audioFile(vocabulary.id);
-        if (audio.existsSync()) audio.delete();
-      }
+      unawaited(_audio.deleteLocalAll(box.vocabularies));
     } else {
       _boxSync.softDeleteBox(box.groupId, boxId);
     }
@@ -245,8 +238,8 @@ class BoxController {
     );
     removeVocabularyFromBox(fromBoxId, vocabulary.id, keepAudio: true);
 
-    if (online && AppPaths.audioFile(vocabulary.id).existsSync()) {
-      _audioUploadQueue.enqueue(target.groupId, toBoxId, vocabulary.id);
+    if (online) {
+      _audio.enqueueUpload(target.groupId, toBoxId, vocabulary.id);
     }
   }
 
@@ -266,13 +259,10 @@ class BoxController {
       _localBox.put(boxId, updated);
     } else {
       _vocabSync.softDeleteVocabulary(box.groupId, boxId, id);
-      _audioUploadQueue.cancel(id);
+      _audio.cancelUpload(id);
     }
 
-    final audio = AppPaths.audioFile(id);
-    if (!keepAudio && audio.existsSync()) {
-      audio.delete();
-    }
+    if (!keepAudio) unawaited(_audio.deleteLocal(id));
   }
 
   void updateVocabularyInBox(String boxId, Vocabulary updatedVocabulary) {
@@ -303,7 +293,7 @@ class BoxController {
       word: "",
       meaning: "",
       example: "",
-      cardData: Card(cardId: DateTime.now().millisecondsSinceEpoch).toMap(),
+      cardData: newCardData(),
       id: const Uuid().v4(),
     );
   }

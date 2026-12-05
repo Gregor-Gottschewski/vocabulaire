@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_archive/flutter_archive.dart';
-import 'package:fsrs/fsrs.dart';
+import 'package:vocabulaire/features/vocabulary/models/card_data.dart';
 import 'package:path/path.dart';
 import 'package:vocabulaire/features/boxes/models/vocabulary_box.dart';
 import 'package:vocabulaire/core/errors/app_exception.dart';
@@ -19,16 +19,13 @@ class ExportController {
 
   /// Returns a copy of [box] without card progress data.
   static VocabularyBox _stripProgress(VocabularyBox box) {
-    Map<String, dynamic> freshCardData() =>
-        Card(cardId: DateTime.now().millisecondsSinceEpoch).toMap();
-
     return box.copyWith(
       vocabularies: box.vocabularies
           .map(
             (v) => v.copyWith(
-              cardData: freshCardData(),
+              cardData: newCardData(),
               conjugations: v.conjugations
-                  .map((c) => c.copyWith(cardData: freshCardData()))
+                  .map((c) => c.copyWith(cardData: newCardData()))
                   .toList(),
             ),
           )

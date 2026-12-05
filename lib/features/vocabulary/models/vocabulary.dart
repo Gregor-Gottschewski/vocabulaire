@@ -12,13 +12,13 @@ part 'vocabulary.g.dart';
 @HiveType(typeId: 0, adapterName: 'VocabularyAdapter')
 class Vocabulary {
   @HiveField(0)
-  String word;
+  final String word;
 
   @HiveField(1)
-  String meaning;
+  final String meaning;
 
   @HiveField(2)
-  String example;
+  final String example;
 
   @HiveField(3)
   final Map<String, dynamic> cardData;

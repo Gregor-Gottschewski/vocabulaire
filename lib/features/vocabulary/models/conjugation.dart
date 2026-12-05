@@ -9,10 +9,10 @@ part 'conjugation.g.dart';
 @HiveType(typeId: 4, adapterName: 'ConjugationAdapter')
 class Conjugation {
   @HiveField(0)
-  String temps;
+  final String temps;
 
   @HiveField(1)
-  String forms;
+  final String forms;
 
   @HiveField(2)
   final Map<String, dynamic> cardData;
