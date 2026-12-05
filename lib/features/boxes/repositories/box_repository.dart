@@ -15,7 +15,7 @@ import 'package:vocabulaire/features/vocabulary/models/vocabulary.dart';
 /// [VocabularyBox.id] regardless of where a box lives:
 ///  - local boxes: the `boxes` Hive box, keyed by [VocabularyBox.id]
 ///  - online boxes: Firestore, via [BoxSyncService]/[VocabularySyncService]
-class BoxController {
+class BoxRepository {
   final Box<VocabularyBox> _localBox = Hive.box<VocabularyBox>('boxes');
   final LocalOwnershipService _ownership = LocalOwnershipService.instance;
   final BoxSyncService _boxSync = BoxSyncService.instance;
@@ -176,49 +176,39 @@ class BoxController {
   /// boxes change.
   ValueNotifier<List<MapEntry<String, VocabularyBox>>> listenableForKeys(
     List<String> boxIds,
-  ) {
-    return _MergedBoxesNotifier(
-      () => _entriesForKeys(boxIds),
-      boxIds: boxIds,
-      localBoxListenable: _localBox.listenable(keys: boxIds),
-      boxSyncListenable: _boxSync.listenable,
-      vocabSync: _vocabSync,
-    );
-  }
+  ) => _listenable(
+    () => [
+      for (final id in boxIds)
+        if (getBox(id) case final box?) MapEntry(id, box),
+    ],
+    localBoxes: _localBox.listenable(keys: boxIds),
+    watches: boxIds.toSet().contains,
+  );
 
   /// Returns a [ValueNotifier] that recomputes whenever any box changes.
-  ValueNotifier<List<MapEntry<String, VocabularyBox>>> listenableForAll() {
-    return _MergedAllBoxesNotifier(
-      getter: () => entries,
-      localBoxListenable: _localBox.listenable(),
-      boxSyncListenable: _boxSync.listenable,
-      vocabSync: _vocabSync,
-    );
-  }
+  ValueNotifier<List<MapEntry<String, VocabularyBox>>> listenableForAll() =>
+      _listenable(() => entries, localBoxes: _localBox.listenable());
 
   /// Returns a [ValueNotifier] that recomputes whenever any box belonging to
   /// group [groupId] changes.
   ValueNotifier<List<MapEntry<String, VocabularyBox>>> listenableForGroup(
     String groupId,
-  ) {
-    return _MergedAllBoxesNotifier(
-      getter: () => entries.where((e) => e.value.groupId == groupId).toList(),
-      localBoxListenable: _localBox.listenable(),
-      boxSyncListenable: _boxSync.listenable,
-      vocabSync: _vocabSync,
-    );
-  }
+  ) => _listenable(
+    () => entries.where((e) => e.value.groupId == groupId).toList(),
+    localBoxes: _localBox.listenable(),
+  );
 
-  List<MapEntry<String, VocabularyBox>> _entriesForKeys(List<String> boxIds) {
-    return boxIds
-        .map((id) => getBox(id))
-        .whereType<VocabularyBox>()
-        .toList()
-        .asMap()
-        .entries
-        .map((e) => MapEntry(boxIds[e.key], e.value))
-        .toList();
-  }
+  _BoxesNotifier _listenable(
+    List<MapEntry<String, VocabularyBox>> Function() getter, {
+    required Listenable localBoxes,
+    bool Function(String boxId)? watches,
+  }) => _BoxesNotifier(
+    getter,
+    localBoxListenable: localBoxes,
+    boxSyncListenable: _boxSync.listenable,
+    vocabSync: _vocabSync,
+    watches: watches ?? (_) => true,
+  );
 
   /// Adds the given [Vocabulary] to the box indicated by [boxId].
   Future<void> addVocabularyToBox(String boxId, Vocabulary vocabulary) async {
@@ -314,40 +304,40 @@ class BoxController {
   }
 }
 
-/// A ValueNotifier that recomputes its value whenever any of the boxes
-/// identified by [boxIds] changes.
-class _MergedBoxesNotifier
+/// A ValueNotifier that recomputes its value whenever a box changes,
+/// including the vocabularies of the online boxes accepted by [_watches].
+class _BoxesNotifier
     extends ValueNotifier<List<MapEntry<String, VocabularyBox>>> {
   final List<MapEntry<String, VocabularyBox>> Function() _getter;
-  final Set<String> _boxIds;
+  final bool Function(String boxId) _watches;
   final Listenable _localBoxListenable;
   final ValueListenable<List<VocabularyBox>> _boxSyncListenable;
   final VocabularySyncService _vocabSync;
 
   final Map<String, ValueListenable<List<Vocabulary>>> _onlineListenables = {};
-  late final VoidCallback _recompute;
-  late final VoidCallback _onBoxSyncChanged;
 
-  _MergedBoxesNotifier(
+  _BoxesNotifier(
     List<MapEntry<String, VocabularyBox>> Function() getter, {
-    required List<String> boxIds,
+    required bool Function(String boxId) watches,
     required Listenable localBoxListenable,
     required ValueListenable<List<VocabularyBox>> boxSyncListenable,
     required VocabularySyncService vocabSync,
   }) : _getter = getter,
-       _boxIds = boxIds.toSet(),
+       _watches = watches,
        _localBoxListenable = localBoxListenable,
        _boxSyncListenable = boxSyncListenable,
        _vocabSync = vocabSync,
        super(getter()) {
-    _recompute = () => value = _getter();
-    _onBoxSyncChanged = () {
-      _syncOnlineSubscriptions();
-      value = _getter();
-    };
     _localBoxListenable.addListener(_recompute);
     _boxSyncListenable.addListener(_onBoxSyncChanged);
     _syncOnlineSubscriptions();
+  }
+
+  void _recompute() => value = _getter();
+
+  void _onBoxSyncChanged() {
+    _syncOnlineSubscriptions();
+    _recompute();
   }
 
   /// Reconciles the online boxes we hold a [_vocabSync] reference for with
@@ -356,15 +346,14 @@ class _MergedBoxesNotifier
   void _syncOnlineSubscriptions() {
     final currentBoxes = {
       for (final b in _boxSyncListenable.value)
-        if (_boxIds.contains(b.id)) b.id: b,
+        if (_watches(b.id)) b.id: b,
     };
 
     final staleIds = _onlineListenables.keys
         .where((id) => !currentBoxes.containsKey(id))
         .toList(growable: false);
     for (final id in staleIds) {
-      _onlineListenables.remove(id)!.removeListener(_recompute);
-      _vocabSync.releaseBox(id);
+      _release(id, _onlineListenables.remove(id)!);
     }
 
     for (final entry in currentBoxes.entries) {
@@ -378,84 +367,16 @@ class _MergedBoxesNotifier
     }
   }
 
-  @override
-  void dispose() {
-    _localBoxListenable.removeListener(_recompute);
-    _boxSyncListenable.removeListener(_onBoxSyncChanged);
-    for (final entry in _onlineListenables.entries) {
-      entry.value.removeListener(_recompute);
-      _vocabSync.releaseBox(entry.key);
-    }
-    _onlineListenables.clear();
-    super.dispose();
-  }
-}
-
-/// A ValueNotifier that recomputes its value whenever a box changes.
-class _MergedAllBoxesNotifier
-    extends ValueNotifier<List<MapEntry<String, VocabularyBox>>> {
-  final List<MapEntry<String, VocabularyBox>> Function() _getter;
-  final Listenable _localBoxListenable;
-  final ValueListenable<List<VocabularyBox>> _boxSyncListenable;
-  final VocabularySyncService _vocabSync;
-
-  final Map<String, ValueListenable<List<Vocabulary>>> _onlineListenables = {};
-  late final VoidCallback _recompute;
-  late final VoidCallback _onBoxSyncChanged;
-
-  _MergedAllBoxesNotifier({
-    required List<MapEntry<String, VocabularyBox>> Function() getter,
-    required Listenable localBoxListenable,
-    required ValueListenable<List<VocabularyBox>> boxSyncListenable,
-    required VocabularySyncService vocabSync,
-  }) : _getter = getter,
-       _localBoxListenable = localBoxListenable,
-       _boxSyncListenable = boxSyncListenable,
-       _vocabSync = vocabSync,
-       super(getter()) {
-    _recompute = () => value = _getter();
-    _onBoxSyncChanged = () {
-      _syncOnlineSubscriptions();
-      value = _getter();
-    };
-    _localBoxListenable.addListener(_recompute);
-    _boxSyncListenable.addListener(_onBoxSyncChanged);
-    _syncOnlineSubscriptions();
-  }
-
-  /// Reconciles the online boxes we hold a [_vocabSync] reference for with
-  /// the current [_boxSyncListenable] value, starting listeners for newly
-  /// discovered boxes and releasing ones for boxes no longer present.
-  void _syncOnlineSubscriptions() {
-    final currentBoxes = {for (final b in _boxSyncListenable.value) b.id: b};
-
-    final staleIds = _onlineListenables.keys
-        .where((id) => !currentBoxes.containsKey(id))
-        .toList(growable: false);
-    for (final id in staleIds) {
-      _onlineListenables.remove(id)!.removeListener(_recompute);
-      _vocabSync.releaseBox(id);
-    }
-
-    for (final entry in currentBoxes.entries) {
-      if (_onlineListenables.containsKey(entry.key)) continue;
-      final listenable = _vocabSync.listenableForBox(
-        entry.value.groupId,
-        entry.key,
-      );
-      listenable.addListener(_recompute);
-      _onlineListenables[entry.key] = listenable;
-    }
+  void _release(String boxId, ValueListenable<List<Vocabulary>> listenable) {
+    listenable.removeListener(_recompute);
+    _vocabSync.releaseBox(boxId);
   }
 
   @override
   void dispose() {
     _localBoxListenable.removeListener(_recompute);
     _boxSyncListenable.removeListener(_onBoxSyncChanged);
-    for (final entry in _onlineListenables.entries) {
-      entry.value.removeListener(_recompute);
-      _vocabSync.releaseBox(entry.key);
-    }
+    _onlineListenables.forEach(_release);
     _onlineListenables.clear();
     super.dispose();
   }

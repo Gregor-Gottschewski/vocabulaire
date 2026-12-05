@@ -15,7 +15,7 @@ import 'package:vocabulaire/core/widgets/section_title.dart';
 import 'package:vocabulaire/core/widgets/text_link_button.dart';
 import 'package:vocabulaire/features/boxes/models/vocabulary_box.dart';
 import 'package:vocabulaire/features/boxes/views/choose_box_view.dart';
-import 'package:vocabulaire/features/groups/controllers/group_controller.dart';
+import 'package:vocabulaire/features/groups/repositories/group_repository.dart';
 import 'package:vocabulaire/features/vocabulary/controllers/vocabulary_editor_controller.dart';
 import 'package:vocabulaire/features/vocabulary/models/vocabulary.dart';
 import 'package:vocabulaire/features/vocabulary/widgets/audio_row.dart';
@@ -146,7 +146,7 @@ class _EditVocabularyViewState extends State<EditVocabularyView> {
   }
 
   Future<void> _moveVocabulary() async {
-    final group = GroupController().getGroup(widget.box.groupId);
+    final group = GroupRepository().getGroup(widget.box.groupId);
     if (group == null) return;
 
     final newBox = await Navigator.push<VocabularyBox>(

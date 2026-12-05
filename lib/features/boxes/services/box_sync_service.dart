@@ -12,7 +12,7 @@ import 'package:vocabulaire/features/subscription/services/usage_service.dart';
 /// Owns the active Firestore listener on the current user's online
 /// boxes (`users/{uid}/groups/*/boxes`, `deleted == false`, queried via
 /// `collectionGroup('boxes')`) and exposes them as a [ValueListenable].
-/// — [BoxController] is the sole consumer, other call sites go through it.
+/// — [BoxRepository] is the sole consumer, other call sites go through it.
 class BoxSyncService {
   BoxSyncService._() {
     UsageService.instance.listenable.addListener(_onUsageChanged);

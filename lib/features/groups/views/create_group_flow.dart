@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:vocabulaire/features/groups/controllers/group_draft.dart';
+import 'package:vocabulaire/features/groups/models/group_draft.dart';
 import 'package:vocabulaire/core/theme/app_page_route.dart';
 import 'package:vocabulaire/features/groups/views/create_group_type_view.dart';
 

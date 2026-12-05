@@ -9,7 +9,7 @@ import 'package:vocabulaire/features/boxes/models/vocabulary_box.dart';
 import 'package:vocabulaire/core/errors/app_exception.dart';
 import 'package:vocabulaire/core/services/app_paths.dart';
 
-class ExportController {
+class BoxExportService {
   static void _deleteExportDirectory() {
     final exportDir = AppPaths.applicationExportBaseDirectory;
     if (exportDir.existsSync()) {

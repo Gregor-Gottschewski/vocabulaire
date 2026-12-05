@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:fsrs/fsrs.dart' hide State;
 import 'package:vocabulaire/core/models/group_type.dart';
-import 'package:vocabulaire/features/boxes/controllers/box_controller.dart';
+import 'package:vocabulaire/features/boxes/repositories/box_repository.dart';
 import 'package:vocabulaire/features/boxes/models/vocabulary_box.dart';
 import 'package:vocabulaire/features/review/models/review_session.dart';
 import 'package:vocabulaire/features/review/models/reviewable_item.dart';
@@ -19,7 +19,7 @@ class ReviewController extends ChangeNotifier {
   final LearningMethod learningMethod;
   final bool reversed;
 
-  final BoxController _boxes;
+  final BoxRepository _boxes;
   final SettingsController _settings;
   final VocabularyAudioService _audio;
   final Scheduler _scheduler = Scheduler();
@@ -44,10 +44,10 @@ class ReviewController extends ChangeNotifier {
     this.onlyTimely = true,
     this.learningMethod = LearningMethod.all,
     this.reversed = false,
-    BoxController? boxes,
+    BoxRepository? boxes,
     SettingsController? settings,
     VocabularyAudioService? audio,
-  }) : _boxes = boxes ?? BoxController(),
+  }) : _boxes = boxes ?? BoxRepository(),
        _settings = settings ?? SettingsController(),
        _audio = audio ?? VocabularyAudioService.instance;
 

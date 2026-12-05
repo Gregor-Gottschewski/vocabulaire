@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:vocabulaire/l10n/app_localizations.dart';
-import 'package:vocabulaire/features/boxes/controllers/box_controller.dart';
-import 'package:vocabulaire/features/boxes/controllers/box_draft.dart';
-import 'package:vocabulaire/features/import_export/controllers/export_controller.dart';
-import 'package:vocabulaire/features/groups/controllers/group_controller.dart';
-import 'package:vocabulaire/features/import_export/services/export_share_service.dart';
+import 'package:vocabulaire/features/boxes/repositories/box_repository.dart';
+import 'package:vocabulaire/features/boxes/models/box_draft.dart';
+import 'package:vocabulaire/features/import_export/services/box_export_service.dart';
+import 'package:vocabulaire/features/groups/repositories/group_repository.dart';
+import 'package:vocabulaire/features/import_export/widgets/export_share.dart';
 import 'package:vocabulaire/features/vocabulary/views/vocabulary_list_view.dart';
 import 'package:vocabulaire/features/boxes/models/vocabulary_box.dart';
 import 'package:vocabulaire/core/theme/app_page_route.dart';
@@ -28,8 +28,8 @@ class BoxDetailPage extends StatefulWidget {
 }
 
 class _BoxDetailPageState extends State<BoxDetailPage> {
-  final BoxController _boxController = BoxController();
-  final GroupController _groupController = GroupController();
+  final BoxRepository _boxRepository = BoxRepository();
+  final GroupRepository _groupRepository = GroupRepository();
   late String _boxKey;
   late final ValueNotifier<List<MapEntry<String, VocabularyBox>>> _boxNotifier;
   late AppLocalizations _l10n;
@@ -44,7 +44,7 @@ class _BoxDetailPageState extends State<BoxDetailPage> {
 
   /// Resolves the box to show.
   VocabularyBox? get _box {
-    final fromController = _boxController.getBox(_boxKey);
+    final fromController = _boxRepository.getBox(_boxKey);
     if (fromController != null) {
       _hasSeenBox = true;
       return fromController;
@@ -55,14 +55,14 @@ class _BoxDetailPageState extends State<BoxDetailPage> {
 
   String get _backLabel {
     final groupId = _box?.groupId ?? widget.box.groupId;
-    return _groupController.getGroup(groupId)?.name ?? _l10n.tabGroups;
+    return _groupRepository.getGroup(groupId)?.name ?? _l10n.tabGroups;
   }
 
   @override
   void initState() {
     super.initState();
     _boxKey = widget.boxKey;
-    _boxNotifier = _boxController.listenableForKeys([_boxKey]);
+    _boxNotifier = _boxRepository.listenableForKeys([_boxKey]);
   }
 
   @override
@@ -79,7 +79,7 @@ class _BoxDetailPageState extends State<BoxDetailPage> {
     if (!mounted || includeProgress == AppDialogActionResult.cancel) return;
 
     await context.exportAndShare(
-      export: () => ExportController.exportBox(
+      export: () => BoxExportService.exportBox(
         box,
         includeProgress: includeProgress == AppDialogActionResult.yes,
       ),
@@ -95,7 +95,7 @@ class _BoxDetailPageState extends State<BoxDetailPage> {
     if (box == null) return;
 
     if (box.vocabularies.isEmpty) {
-      _boxController.deleteBox(widget.boxKey);
+      _boxRepository.deleteBox(widget.boxKey);
       Navigator.of(context).pop();
       return;
     }
@@ -112,7 +112,7 @@ class _BoxDetailPageState extends State<BoxDetailPage> {
           destructive: true,
           onPressed: () {
             Navigator.of(pageContext).pop();
-            _boxController.deleteBox(widget.boxKey);
+            _boxRepository.deleteBox(widget.boxKey);
           },
         ),
       ],

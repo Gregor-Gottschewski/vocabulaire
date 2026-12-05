@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:vocabulaire/features/groups/controllers/group_controller.dart';
+import 'package:vocabulaire/features/groups/repositories/group_repository.dart';
 import 'package:vocabulaire/l10n/app_localizations.dart';
-import 'package:vocabulaire/features/boxes/controllers/box_controller.dart';
+import 'package:vocabulaire/features/boxes/repositories/box_repository.dart';
 import 'package:vocabulaire/core/models/group_type.dart';
 import 'package:vocabulaire/features/review/views/review_view.dart';
 
@@ -47,20 +47,20 @@ class _BoxDetailWidget extends State<BoxDetailView>
   @override
   void initState() {
     super.initState();
-    _boxNotifier = BoxController().listenableForKeys([widget.boxKey]);
+    _boxNotifier = BoxRepository().listenableForKeys([widget.boxKey]);
     _dailyLimitEnabled = widget.box.dailyLimitEnabled;
     _dailyLimit = widget.box.dailyLimit;
   }
 
   /// Persists the daily-limit settings, reading the box fresh from
-  /// [BoxController] rather than relying on the possibly stale [widget.box].
+  /// [BoxRepository] rather than relying on the possibly stale [widget.box].
   void _persistDailyLimit({bool? enabled, int? limit}) {
-    final current = BoxController().getBox(widget.boxKey) ?? widget.box;
+    final current = BoxRepository().getBox(widget.boxKey) ?? widget.box;
     final updated = current.copyWith(
       dailyLimitEnabled: enabled,
       dailyLimit: limit,
     );
-    BoxController().updateBox(widget.boxKey, updated);
+    BoxRepository().updateBox(widget.boxKey, updated);
   }
 
   @override
@@ -174,7 +174,7 @@ class _BoxDetailWidget extends State<BoxDetailView>
       remainingNewCards: box.remainingNewCardsToday,
     );
 
-    final groupType = GroupController().getGroup(widget.box.groupId)?.type;
+    final groupType = GroupRepository().getGroup(widget.box.groupId)?.type;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

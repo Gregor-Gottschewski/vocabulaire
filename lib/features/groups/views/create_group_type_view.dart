@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:vocabulaire/features/groups/controllers/group_draft.dart';
+import 'package:vocabulaire/features/groups/models/group_draft.dart';
 import 'package:vocabulaire/l10n/app_localizations.dart';
 import 'package:vocabulaire/core/models/group_type.dart';
 import 'package:vocabulaire/core/theme/app_page_route.dart';

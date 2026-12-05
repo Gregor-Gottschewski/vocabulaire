@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vocabulaire/l10n/app_localizations.dart';
 import 'package:vocabulaire/features/vocabulary/views/edit_vocabulary_view.dart';
-import 'package:vocabulaire/features/boxes/controllers/box_controller.dart';
+import 'package:vocabulaire/features/boxes/repositories/box_repository.dart';
 import 'package:vocabulaire/features/vocabulary/models/vocabulary.dart';
 import 'package:vocabulaire/features/boxes/models/vocabulary_box.dart';
 import 'package:vocabulaire/core/theme/app_page_route.dart';
@@ -37,7 +37,7 @@ class _BoxVocabulary {
 }
 
 class _VocabularyListViewState extends State<VocabularyListView> {
-  final BoxController _controller = BoxController();
+  final BoxRepository _controller = BoxRepository();
   final TextEditingController _searchController = TextEditingController();
   late AppLocalizations _l10n;
 

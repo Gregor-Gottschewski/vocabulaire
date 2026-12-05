@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:vocabulaire/l10n/app_localizations.dart';
 import 'package:vocabulaire/features/vocabulary/views/vocabulary_list_view.dart';
-import 'package:vocabulaire/features/boxes/controllers/box_controller.dart';
+import 'package:vocabulaire/features/boxes/repositories/box_repository.dart';
 import 'package:vocabulaire/features/boxes/models/vocabulary_box.dart';
 import 'package:vocabulaire/core/theme/theme_context_ext.dart';
 import 'package:vocabulaire/features/groups/views/groups_list_view.dart';
@@ -23,14 +23,14 @@ class _MyHomePageState extends State<MyHomePage> {
     3,
     (_) => GlobalKey<NavigatorState>(),
   );
-  final BoxController _boxController = BoxController();
+  final BoxRepository _boxRepository = BoxRepository();
   late AppLocalizations _l10n;
   int _selectedIndex = 0;
 
   @override
   void initState() {
     super.initState();
-    _allBoxesNotifier = _boxController.listenableForAll();
+    _allBoxesNotifier = _boxRepository.listenableForAll();
     _views = [
       const GroupsListView(),
       VocabularyListView(multipleBoxes: true, boxListenable: _allBoxesNotifier),

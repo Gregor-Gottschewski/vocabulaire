@@ -3,7 +3,7 @@ import 'package:fsrs/fsrs.dart' hide State;
 import 'package:uuid/uuid.dart';
 import 'package:vocabulaire/core/errors/app_exception.dart';
 import 'package:vocabulaire/core/models/group_type.dart';
-import 'package:vocabulaire/features/boxes/controllers/box_controller.dart';
+import 'package:vocabulaire/features/boxes/repositories/box_repository.dart';
 import 'package:vocabulaire/features/boxes/models/vocabulary_box.dart';
 import 'package:vocabulaire/features/vocabulary/controllers/audio_clip_controller.dart';
 import 'package:vocabulaire/features/vocabulary/models/card_data.dart';
@@ -43,11 +43,11 @@ class VocabularyEditorController extends ChangeNotifier {
     required this.box,
     Vocabulary? vocabulary,
     int number = 0,
-    BoxController? boxes,
+    BoxRepository? boxes,
     VocabularyAudioService? audioService,
   }) : isEditing = vocabulary != null,
        _number = number,
-       _boxes = boxes ?? BoxController(),
+       _boxes = boxes ?? BoxRepository(),
        _audioService = audioService ?? VocabularyAudioService.instance {
     _vocabulary = vocabulary ?? _boxes.createVocabulary();
     audio = AudioClipController(
@@ -80,7 +80,7 @@ class VocabularyEditorController extends ChangeNotifier {
   final String boxId;
   final VocabularyBox box;
   final bool isEditing;
-  final BoxController _boxes;
+  final BoxRepository _boxes;
   final VocabularyAudioService _audioService;
   late final AudioClipController audio;
 

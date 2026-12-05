@@ -1,7 +1,8 @@
+import 'package:vocabulaire/features/groups/services/group_transfer_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
-import 'package:vocabulaire/features/groups/controllers/group_controller.dart';
-import 'package:vocabulaire/features/groups/controllers/group_draft.dart';
+import 'package:vocabulaire/features/groups/repositories/group_repository.dart';
+import 'package:vocabulaire/features/groups/models/group_draft.dart';
 import 'package:vocabulaire/l10n/app_localizations.dart';
 import 'package:vocabulaire/core/models/app_language.dart';
 import 'package:vocabulaire/core/models/group_type.dart';
@@ -45,7 +46,7 @@ class CreateGroupDetailView extends StatefulWidget {
 }
 
 class _CreateGroupDetailViewState extends State<CreateGroupDetailView> {
-  final GroupController _groupController = GroupController();
+  final GroupRepository _groupRepository = GroupRepository();
   final TextEditingController _nameController = TextEditingController();
   late AppLocalizations _l10n;
   String? _source;
@@ -62,7 +63,7 @@ class _CreateGroupDetailViewState extends State<CreateGroupDetailView> {
     _source = widget.draft.sourceLanguage;
     _target = widget.draft.targetLanguage;
     if (_isEditing && widget.draft.id != null) {
-      _saveOnline = !_groupController.isLocal(widget.draft.id!);
+      _saveOnline = !_groupRepository.isLocal(widget.draft.id!);
     }
   }
 
@@ -137,9 +138,11 @@ class _CreateGroupDetailViewState extends State<CreateGroupDetailView> {
 
     try {
       if (value) {
-        widget.draft.id = await _groupController.moveGroupOnline(groupId);
+        widget.draft.id = await GroupTransferService.instance.moveGroupOnline(
+          groupId,
+        );
       } else {
-        await _groupController.moveGroupOffline(groupId);
+        await GroupTransferService.instance.moveGroupOffline(groupId);
       }
     } on AppException catch (e) {
       if (!mounted) return;
@@ -174,7 +177,7 @@ class _CreateGroupDetailViewState extends State<CreateGroupDetailView> {
       return;
     }
 
-    if (_groupController.nameExists(
+    if (_groupRepository.nameExists(
       name,
       excludeGroupId: _isEditing ? widget.draft.id : null,
     )) {
@@ -202,7 +205,7 @@ class _CreateGroupDetailViewState extends State<CreateGroupDetailView> {
     );
 
     try {
-      await _groupController.addGroups([
+      await _groupRepository.addGroups([
         group,
       ], online: isPremium && _saveOnline);
       if (!mounted) return;
@@ -215,7 +218,7 @@ class _CreateGroupDetailViewState extends State<CreateGroupDetailView> {
 
   Future<void> _saveEdit(String name) async {
     if (widget.draft.name != name) {
-      await _groupController.updateGroupName(widget.draft.id!, name);
+      await _groupRepository.updateGroupName(widget.draft.id!, name);
     }
   }
 

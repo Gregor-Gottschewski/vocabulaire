@@ -1,3 +1,4 @@
+import 'package:vocabulaire/features/groups/services/group_transfer_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vocabulaire/l10n/app_localizations.dart';
 import 'package:vocabulaire/core/errors/app_exception.dart';
@@ -8,8 +9,8 @@ import 'package:vocabulaire/features/subscription/views/subscription_view.dart';
 import 'package:vocabulaire/core/widgets/app_dialog.dart';
 import 'package:vocabulaire/features/groups/widgets/group_tile.dart';
 
-import 'package:vocabulaire/features/boxes/controllers/box_controller.dart';
-import 'package:vocabulaire/features/groups/controllers/group_controller.dart';
+import 'package:vocabulaire/features/boxes/repositories/box_repository.dart';
+import 'package:vocabulaire/features/groups/repositories/group_repository.dart';
 import 'package:vocabulaire/features/boxes/models/vocabulary_box.dart';
 import 'package:vocabulaire/features/groups/models/vocabulary_group.dart';
 import 'package:vocabulaire/core/theme/app_page_route.dart';
@@ -28,8 +29,8 @@ class GroupsListView extends StatefulWidget {
 }
 
 class _GroupsListViewState extends State<GroupsListView> {
-  final GroupController _groupController = GroupController();
-  final BoxController _boxController = BoxController();
+  final GroupRepository _groupRepository = GroupRepository();
+  final BoxRepository _boxRepository = BoxRepository();
   late final ValueNotifier<List<MapEntry<String, VocabularyGroup>>>
   _groupsNotifier;
   late final ValueNotifier<List<MapEntry<String, VocabularyBox>>>
@@ -39,8 +40,8 @@ class _GroupsListViewState extends State<GroupsListView> {
   @override
   void initState() {
     super.initState();
-    _groupsNotifier = _groupController.listenableForAll();
-    _boxesNotifier = _boxController.listenableForAll();
+    _groupsNotifier = _groupRepository.listenableForAll();
+    _boxesNotifier = _boxRepository.listenableForAll();
   }
 
   @override
@@ -64,7 +65,7 @@ class _GroupsListViewState extends State<GroupsListView> {
 
   Future<void> _openGroup(String groupId, VocabularyGroup group) async {
     final isPremium = UsageService.instance.listenable.value.isPremium;
-    if (_groupController.isLocal(groupId) || isPremium) {
+    if (_groupRepository.isLocal(groupId) || isPremium) {
       _openBoxList(groupId, group);
       return;
     }
@@ -124,7 +125,7 @@ class _GroupsListViewState extends State<GroupsListView> {
     if (!confirmed || !mounted) return;
 
     try {
-      await _groupController.moveGroupOffline(groupId);
+      await GroupTransferService.instance.moveGroupOffline(groupId);
     } on AppException catch (e) {
       if (mounted) await context.showAppError(e);
       return;
@@ -138,7 +139,7 @@ class _GroupsListViewState extends State<GroupsListView> {
     }
     if (!mounted) return;
 
-    final group = _groupController.getGroup(groupId);
+    final group = _groupRepository.getGroup(groupId);
     if (group == null) return;
     _openBoxList(groupId, group);
   }

@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
-import 'package:vocabulaire/features/boxes/controllers/box_controller.dart';
-import 'package:vocabulaire/features/boxes/controllers/box_draft.dart';
-import 'package:vocabulaire/features/groups/controllers/group_controller.dart';
+import 'package:vocabulaire/features/boxes/repositories/box_repository.dart';
+import 'package:vocabulaire/features/boxes/models/box_draft.dart';
+import 'package:vocabulaire/features/groups/repositories/group_repository.dart';
 import 'package:vocabulaire/l10n/app_localizations.dart';
 import 'package:vocabulaire/core/models/app_language.dart';
 import 'package:vocabulaire/core/models/group_type.dart';
@@ -34,8 +34,8 @@ class CreateBoxDetailView extends StatefulWidget {
 }
 
 class _CreateBoxDetailViewState extends State<CreateBoxDetailView> {
-  final BoxController _boxController = BoxController();
-  final GroupController _groupController = GroupController();
+  final BoxRepository _boxRepository = BoxRepository();
+  final GroupRepository _groupRepository = GroupRepository();
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _descController = TextEditingController();
   late AppLocalizations _l10n;
@@ -125,7 +125,7 @@ class _CreateBoxDetailViewState extends State<CreateBoxDetailView> {
     try {
       if (_isEditing) {
         final boxId = widget.draft.id!;
-        final current = _boxController.getBox(boxId);
+        final current = _boxRepository.getBox(boxId);
         if (current == null) {
           if (!mounted) return;
           Navigator.of(context).pop();
@@ -137,7 +137,7 @@ class _CreateBoxDetailViewState extends State<CreateBoxDetailView> {
           sourceLanguage: isVocabulary ? _source : null,
           targetLanguage: isVocabulary ? _target : null,
         );
-        _boxController.updateBox(boxId, updated);
+        _boxRepository.updateBox(boxId, updated);
         if (!mounted) return;
         Navigator.of(context).pop();
         return;
@@ -154,8 +154,8 @@ class _CreateBoxDetailViewState extends State<CreateBoxDetailView> {
         targetLanguage: isVocabulary ? _target : null,
         groupId: groupId ?? '',
       );
-      final online = groupId != null && !_groupController.isLocal(groupId);
-      await _boxController.addBoxes([box], online: online);
+      final online = groupId != null && !_groupRepository.isLocal(groupId);
+      await _boxRepository.addBoxes([box], online: online);
       if (!mounted) return;
       Navigator.of(context, rootNavigator: true).pop((box: box, key: box.id));
     } on AppException catch (e) {

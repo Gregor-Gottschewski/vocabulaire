@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:record/record.dart';
-import 'package:vocabulaire/features/boxes/controllers/box_controller.dart';
+import 'package:vocabulaire/features/boxes/repositories/box_repository.dart';
 import 'package:vocabulaire/features/vocabulary/services/vocabulary_audio_service.dart';
 
 /// Records, generates and plays the recording of the vocabulary being edited.
@@ -12,7 +12,7 @@ class AudioClipController extends ChangeNotifier {
   AudioClipController({
     required this.groupId,
     required this.boxId,
-    required BoxController boxes,
+    required BoxRepository boxes,
     VocabularyAudioService? audio,
   }) : _boxes = boxes,
        _audio = audio ?? VocabularyAudioService.instance;
@@ -28,7 +28,7 @@ class AudioClipController extends ChangeNotifier {
 
   final String groupId;
   final String boxId;
-  final BoxController _boxes;
+  final BoxRepository _boxes;
   final VocabularyAudioService _audio;
 
   // Created on first use, as both need the platform.

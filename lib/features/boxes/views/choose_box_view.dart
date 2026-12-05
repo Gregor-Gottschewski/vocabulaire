@@ -3,8 +3,8 @@ import 'package:vocabulaire/features/vocabulary/models/vocabulary.dart';
 import 'package:vocabulaire/core/widgets/app_scaffold.dart';
 import 'package:vocabulaire/features/boxes/widgets/box_tile.dart';
 
-import 'package:vocabulaire/features/boxes/controllers/box_controller.dart';
-import 'package:vocabulaire/features/groups/controllers/group_controller.dart';
+import 'package:vocabulaire/features/boxes/repositories/box_repository.dart';
+import 'package:vocabulaire/features/groups/repositories/group_repository.dart';
 import 'package:vocabulaire/l10n/app_localizations.dart';
 import 'package:vocabulaire/features/boxes/models/vocabulary_box.dart';
 import 'package:vocabulaire/features/groups/models/vocabulary_group.dart';
@@ -29,8 +29,8 @@ class ChooseBoxView extends StatefulWidget {
 }
 
 class _ChooseBoxView extends State<ChooseBoxView> {
-  final BoxController _boxController = BoxController();
-  final GroupController _groupController = GroupController();
+  final BoxRepository _boxRepository = BoxRepository();
+  final GroupRepository _groupRepository = GroupRepository();
   late final ValueNotifier<List<MapEntry<String, VocabularyGroup>>>
   _groupsNotifier;
   late ValueNotifier<List<MapEntry<String, VocabularyBox>>> _boxesNotifier;
@@ -39,8 +39,8 @@ class _ChooseBoxView extends State<ChooseBoxView> {
   @override
   void initState() {
     super.initState();
-    _boxesNotifier = _boxController.listenableForGroup(widget.group.id);
-    _groupsNotifier = _groupController.listenableForAll();
+    _boxesNotifier = _boxRepository.listenableForGroup(widget.group.id);
+    _groupsNotifier = _groupRepository.listenableForAll();
   }
 
   @override

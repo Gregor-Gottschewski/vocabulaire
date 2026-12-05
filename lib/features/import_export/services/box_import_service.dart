@@ -8,7 +8,7 @@ import 'package:vocabulaire/features/boxes/models/vocabulary_box.dart';
 import 'package:vocabulaire/core/errors/app_exception.dart';
 import 'package:vocabulaire/core/services/app_paths.dart';
 
-class ImportController {
+class BoxImportService {
   /// Imports the box with the given path.
   /// This extracts the given archive (`.vocab`, `.zip`) into a temporary directory.
   /// Temporary directory has name: {base-name}{DateTime.now()}

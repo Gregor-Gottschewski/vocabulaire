@@ -6,13 +6,13 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:vocabulaire/l10n/app_localizations.dart';
 
-import 'package:vocabulaire/features/boxes/controllers/box_controller.dart';
-import 'package:vocabulaire/features/import_export/controllers/export_controller.dart';
+import 'package:vocabulaire/features/boxes/repositories/box_repository.dart';
+import 'package:vocabulaire/features/import_export/services/box_export_service.dart';
 import 'package:vocabulaire/features/settings/controllers/settings_controller.dart';
 import 'package:vocabulaire/features/settings/models/app_settings.dart';
 import 'package:vocabulaire/features/auth/services/auth_service.dart';
 import 'package:vocabulaire/features/boxes/services/box_sync_service.dart';
-import 'package:vocabulaire/features/import_export/services/export_share_service.dart';
+import 'package:vocabulaire/features/import_export/widgets/export_share.dart';
 import 'package:vocabulaire/features/subscription/services/usage_service.dart';
 import 'package:vocabulaire/core/theme/app_page_route.dart';
 import 'package:vocabulaire/core/theme/app_spacing.dart';
@@ -36,7 +36,7 @@ class SettingsView extends StatefulWidget {
 
 class _SettingsViewState extends State<SettingsView> {
   final SettingsController _controller = SettingsController();
-  final BoxController _boxController = BoxController();
+  final BoxRepository _boxRepository = BoxRepository();
   final BoxSyncService _boxSync = BoxSyncService.instance;
   final UsageService _usage = UsageService.instance;
   late AppLocalizations _l10n;
@@ -152,14 +152,14 @@ class _SettingsViewState extends State<SettingsView> {
 
   /// Exports all boxes as `.vocab` files grouped into a single ZIP archive
   Future<void> _exportAllBoxes() async {
-    final boxes = _boxController.boxes;
+    final boxes = _boxRepository.boxes;
     if (boxes.isEmpty) return;
 
     final includeProgress = await context.confirmExportProgress();
     if (!mounted || includeProgress == AppDialogActionResult.cancel) return;
 
     await context.exportAndShare(
-      export: () => ExportController.exportAllBoxes(
+      export: () => BoxExportService.exportAllBoxes(
         boxes,
         includeProgress: includeProgress == AppDialogActionResult.yes,
       ),
@@ -284,7 +284,7 @@ class _SettingsViewState extends State<SettingsView> {
                 KeyValueRow.submenu(
                   context,
                   label: _l10n.settingsExportAll,
-                  onTap: (_isExportingAll || _boxController.boxes.isEmpty)
+                  onTap: (_isExportingAll || _boxRepository.boxes.isEmpty)
                       ? null
                       : _exportAllBoxes,
                 ),

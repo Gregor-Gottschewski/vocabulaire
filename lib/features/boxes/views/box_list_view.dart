@@ -1,7 +1,8 @@
+import 'package:vocabulaire/features/groups/services/group_transfer_service.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:vocabulaire/features/boxes/controllers/box_draft.dart';
-import 'package:vocabulaire/features/import_export/controllers/export_controller.dart';
+import 'package:vocabulaire/features/boxes/models/box_draft.dart';
+import 'package:vocabulaire/features/import_export/services/box_export_service.dart';
 import 'package:vocabulaire/l10n/app_localizations.dart';
 import 'package:vocabulaire/features/boxes/views/box_detail_page.dart';
 import 'package:vocabulaire/features/boxes/views/create_box_detail_view.dart';
@@ -11,17 +12,17 @@ import 'package:vocabulaire/core/widgets/app_bottom_sheet.dart';
 import 'package:vocabulaire/core/widgets/app_dialog.dart';
 import 'package:vocabulaire/features/boxes/widgets/box_tile.dart';
 
-import 'package:vocabulaire/features/boxes/controllers/box_controller.dart';
-import 'package:vocabulaire/features/groups/controllers/group_controller.dart';
-import 'package:vocabulaire/features/groups/controllers/group_draft.dart';
-import 'package:vocabulaire/features/import_export/controllers/import_controller.dart';
+import 'package:vocabulaire/features/boxes/repositories/box_repository.dart';
+import 'package:vocabulaire/features/groups/repositories/group_repository.dart';
+import 'package:vocabulaire/features/groups/models/group_draft.dart';
+import 'package:vocabulaire/features/import_export/services/box_import_service.dart';
 import 'package:vocabulaire/features/review/models/review_session.dart';
 import 'package:vocabulaire/features/review/models/reviewable_item.dart';
 import 'package:vocabulaire/features/boxes/models/vocabulary_box.dart';
 import 'package:vocabulaire/features/groups/models/vocabulary_group.dart';
 import 'package:vocabulaire/core/errors/app_exception.dart';
 import 'package:vocabulaire/core/errors/app_exception_ui.dart';
-import 'package:vocabulaire/features/import_export/services/export_share_service.dart';
+import 'package:vocabulaire/features/import_export/widgets/export_share.dart';
 import 'package:vocabulaire/core/theme/app_page_route.dart';
 import 'package:vocabulaire/core/theme/app_spacing.dart';
 import 'package:vocabulaire/core/theme/app_typography.dart';
@@ -40,8 +41,8 @@ class BoxListView extends StatefulWidget {
 }
 
 class _BoxListViewState extends State<BoxListView> {
-  final BoxController _boxController = BoxController();
-  final GroupController _groupController = GroupController();
+  final BoxRepository _boxRepository = BoxRepository();
+  final GroupRepository _groupRepository = GroupRepository();
   late String _groupId;
   late ValueNotifier<List<MapEntry<String, VocabularyBox>>> _boxesNotifier;
   late final ValueNotifier<List<MapEntry<String, VocabularyGroup>>>
@@ -54,7 +55,7 @@ class _BoxListViewState extends State<BoxListView> {
   /// Resolves the group to show.
   VocabularyGroup? get _group {
     _followReplacedGroup();
-    final current = _groupController.getGroup(_groupId);
+    final current = _groupRepository.getGroup(_groupId);
     if (current != null) {
       _hasSeenGroup = true;
       return current;
@@ -66,12 +67,12 @@ class _BoxListViewState extends State<BoxListView> {
   }
 
   void _followReplacedGroup() {
-    final newId = _groupController.replacementIdFor(_groupId);
+    final newId = GroupTransferService.instance.replacementIdFor(_groupId);
     if (newId == null) return;
     final oldNotifier = _boxesNotifier;
     _groupId = newId;
     _followedReplacement = true;
-    _boxesNotifier = _boxController.listenableForGroup(newId);
+    _boxesNotifier = _boxRepository.listenableForGroup(newId);
     WidgetsBinding.instance.addPostFrameCallback((_) => oldNotifier.dispose());
   }
 
@@ -79,8 +80,8 @@ class _BoxListViewState extends State<BoxListView> {
   void initState() {
     super.initState();
     _groupId = widget.group.id;
-    _boxesNotifier = _boxController.listenableForGroup(_groupId);
-    _groupsNotifier = _groupController.listenableForAll();
+    _boxesNotifier = _boxRepository.listenableForGroup(_groupId);
+    _groupsNotifier = _groupRepository.listenableForAll();
   }
 
   @override
@@ -150,14 +151,14 @@ class _BoxListViewState extends State<BoxListView> {
   }
 
   void _exportGroup() async {
-    final boxes = _boxController.boxesForGroup(_groupId);
+    final boxes = _boxRepository.boxesForGroup(_groupId);
     if (boxes.isEmpty) return;
 
     final includeProgress = await context.confirmExportProgress();
     if (!mounted || includeProgress == AppDialogActionResult.cancel) return;
 
     await context.exportAndShare(
-      export: () => ExportController.exportAllBoxes(
+      export: () => BoxExportService.exportAllBoxes(
         boxes,
         includeProgress: includeProgress == AppDialogActionResult.yes,
       ),
@@ -177,7 +178,7 @@ class _BoxListViewState extends State<BoxListView> {
           label: _l10n.boxDetailDelete,
           destructive: true,
           onPressed: () async {
-            await _groupController.deleteGroup(_groupId);
+            await _groupRepository.deleteGroup(_groupId);
           },
         ),
       ],
@@ -199,12 +200,12 @@ class _BoxListViewState extends State<BoxListView> {
       for (final result in results) {
         final path = result.path;
         if (path == null) return;
-        final box = await ImportController.importBoxFromFile(path);
+        final box = await BoxImportService.importBoxFromFile(path);
         importedBoxes.add(box.copyWith(groupId: _groupId));
       }
 
-      final online = !_groupController.isLocal(_groupId);
-      await _boxController.addBoxes(importedBoxes, online: online);
+      final online = !_groupRepository.isLocal(_groupId);
+      await _boxRepository.addBoxes(importedBoxes, online: online);
     } on AppException catch (e) {
       if (!mounted) return;
       await context.showAppError(e);
