@@ -3,5 +3,5 @@ template-arb-file: app_de.arb
 output-localization-file: app_localizations.dart
 output-class: AppLocalizations
 # The generator still imports the deprecated flutter_localizations delegates.
-# The app registers the material_ui delegates itself (see lib/bootstrap.dart).
+# The app registers the material_ui delegates itself (see lib/app/app.dart).
 header: "// ignore_for_file: deprecated_member_use"

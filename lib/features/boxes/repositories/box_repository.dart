@@ -18,11 +18,23 @@ import 'package:vocabulaire/features/vocabulary/models/vocabulary.dart';
 ///  - local boxes: the `boxes` Hive box, keyed by [VocabularyBox.id]
 ///  - online boxes: Firestore, via [BoxSyncService]/[VocabularySyncService]
 class BoxRepository {
-  final Box<VocabularyBox> _localBox = Hive.box<VocabularyBox>('boxes');
-  final LocalOwnershipService _ownership = LocalOwnershipService.instance;
-  final BoxSyncService _boxSync = BoxSyncService.instance;
-  final VocabularySyncService _vocabSync = VocabularySyncService.instance;
-  final VocabularyAudioService _audio = VocabularyAudioService.instance;
+  BoxRepository({
+    Box<VocabularyBox>? localBox,
+    LocalOwnershipService? ownership,
+    BoxSyncService? boxSync,
+    VocabularySyncService? vocabSync,
+    VocabularyAudioService? audio,
+  }) : _localBox = localBox ?? Hive.box<VocabularyBox>('boxes'),
+       _ownership = ownership ?? LocalOwnershipService.instance,
+       _boxSync = boxSync ?? BoxSyncService.instance,
+       _vocabSync = vocabSync ?? VocabularySyncService.instance,
+       _audio = audio ?? VocabularyAudioService.instance;
+
+  final Box<VocabularyBox> _localBox;
+  final LocalOwnershipService _ownership;
+  final BoxSyncService _boxSync;
+  final VocabularySyncService _vocabSync;
+  final VocabularyAudioService _audio;
 
   /// All boxes across both backends.
   List<VocabularyBox> get boxes => [..._localBoxes, ..._onlineBoxes];

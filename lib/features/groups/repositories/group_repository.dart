@@ -10,10 +10,20 @@ import 'package:vocabulaire/features/auth/services/local_ownership_service.dart'
 
 /// Access to groups, wherever they are stored.
 class GroupRepository {
-  final Box<VocabularyGroup> _localGroups = Hive.box<VocabularyGroup>('groups');
-  final Box<VocabularyBox> _localBoxes = Hive.box<VocabularyBox>('boxes');
-  final LocalOwnershipService _ownership = LocalOwnershipService.instance;
-  final GroupSyncService _groupSync = GroupSyncService.instance;
+  GroupRepository({
+    Box<VocabularyGroup>? localGroups,
+    Box<VocabularyBox>? localBoxes,
+    LocalOwnershipService? ownership,
+    GroupSyncService? groupSync,
+  }) : _localGroups = localGroups ?? Hive.box<VocabularyGroup>('groups'),
+       _localBoxes = localBoxes ?? Hive.box<VocabularyBox>('boxes'),
+       _ownership = ownership ?? LocalOwnershipService.instance,
+       _groupSync = groupSync ?? GroupSyncService.instance;
+
+  final Box<VocabularyGroup> _localGroups;
+  final Box<VocabularyBox> _localBoxes;
+  final LocalOwnershipService _ownership;
+  final GroupSyncService _groupSync;
 
   List<VocabularyGroup> get _localGroupList =>
       _localGroups.values.where(_ownership.isOwnLocalGroup).toList();
