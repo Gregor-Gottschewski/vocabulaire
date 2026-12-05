@@ -283,6 +283,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reviewSkip => 'Skip';
 
   @override
+  String get reviewRevert => 'Revert';
+
+  @override
   String reviewExample(String example) {
     return 'Example: $example';
   }

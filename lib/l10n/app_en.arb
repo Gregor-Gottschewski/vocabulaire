@@ -124,6 +124,7 @@
   "reviewGood": "Good",
   "reviewEasy": "Easy",
   "reviewSkip": "Skip",
+  "reviewRevert": "Revert",
   "reviewExample": "Example: {example}",
   "reviewSummaryTitle": "{count, plural, =1{1 vocabulary rated} other{{count} vocabularies rated}}",
   "reviewSummaryNext": "Next session?",

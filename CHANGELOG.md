@@ -8,6 +8,7 @@
 
 ### Added
 
+- Revert button in review view to undo the last rating
 - User can decide to continue reviewing cards after session ends (extended review mode)
 
 ### Fixed

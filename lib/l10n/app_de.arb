@@ -145,6 +145,7 @@
   "reviewGood": "Gut",
   "reviewEasy": "Einfach",
   "reviewSkip": "Überspringen",
+  "reviewRevert": "Rückgängig",
   "reviewExample": "Beispiel: {example}",
   "@reviewExample": {
     "placeholders": {

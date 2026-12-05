@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:auto_size_text/auto_size_text.dart';
@@ -48,6 +49,7 @@ class _ReviewViewState extends State<ReviewView>
   late final ReviewController _reviewController;
   late final AnimationController _flipController;
   late final StreamSubscription<void> _audioPlayerCompletedSubscription;
+  late final AppLifecycleListener _lifecycleListener;
   final _settingsController = SettingsController();
   final _player = AudioPlayer();
   late AppLocalizations _l10n;
@@ -83,10 +85,19 @@ class _ReviewViewState extends State<ReviewView>
     _audioPlayerCompletedSubscription = _player.onPlayerComplete.listen((_) {
       setState(() {});
     });
+    // A held back rating would be lost if the app gets terminated.
+    _lifecycleListener = AppLifecycleListener(
+      onHide: _reviewController.commitPendingRating,
+      onExitRequested: () async {
+        _reviewController.commitPendingRating();
+        return AppExitResponse.exit;
+      },
+    );
   }
 
   @override
   void dispose() {
+    _lifecycleListener.dispose();
     _reviewController.removeListener(_onControllerUpdate);
     _reviewController.dispose();
     _flipController.dispose();
@@ -145,9 +156,7 @@ class _ReviewViewState extends State<ReviewView>
     }
 
     _wasFinished = false;
-    _flipped = false;
-    _flipController.value = 0;
-    _generatingAudio = false;
+    _resetView();
     _reviewController.loadNext();
   }
 
@@ -163,10 +172,16 @@ class _ReviewViewState extends State<ReviewView>
   }
 
   void _resetView() {
+    _flipped = false;
+    _flipController.value = 0;
+    _generatingAudio = false;
+  }
+
+  /// Resets the card unless it is the last one, which stays as it is while the
+  /// summary opens.
+  void _resetViewForNext() {
     if (_reviewController.length != _reviewController.index + 1) {
-      _flipped = false;
-      _flipController.value = 0;
-      _generatingAudio = false;
+      _resetView();
     }
   }
 
@@ -180,13 +195,19 @@ class _ReviewViewState extends State<ReviewView>
   }
 
   void _rate(Rating rating) {
+    _resetViewForNext();
+    _player.stop();
+    _reviewController.rate(rating);
+  }
+
+  void _revert() {
     _resetView();
     _player.stop();
-    _reviewController.applyRating(rating);
+    _reviewController.revert();
   }
 
   void _skip() {
-    _resetView();
+    _resetViewForNext();
     _player.stop();
     _reviewController.skip();
   }
@@ -237,8 +258,17 @@ class _ReviewViewState extends State<ReviewView>
   /// Card shows only a play button instead of the question text.
   bool get _showListeningOnly => _reviewController.listeningActive && !_flipped;
 
+  /// Reserves the height of the listener button to avoid layout jumps.
+  static const Widget _listenerPlaceholder = Visibility(
+    visible: false,
+    maintainSize: true,
+    maintainAnimation: true,
+    maintainState: true,
+    child: TextLinkButton(label: ''),
+  );
+
   Widget _buildListenerButton() {
-    if (_showListeningOnly) return const SizedBox.shrink();
+    if (_showListeningOnly) return _listenerPlaceholder;
 
     if (widget.reversed ? _hasRecording : _flipped && _hasRecording) {
       return _translateOffsetLeft(
@@ -260,7 +290,7 @@ class _ReviewViewState extends State<ReviewView>
       );
     }
 
-    return const SizedBox.shrink();
+    return _listenerPlaceholder;
   }
 
   Widget _buildHeader(int index, int indexDisplay, int total) {
@@ -284,15 +314,7 @@ class _ReviewViewState extends State<ReviewView>
           ],
         ),
         const SizedBox(height: AppSpacing.gapSmall),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            _buildListenerButton(),
-            _translateOffsetRight(
-              TextLinkButton(label: _l10n.reviewSkip, onPressed: _skip),
-            ),
-          ],
-        ),
+        _buildListenerButton(),
       ],
     );
   }
@@ -385,6 +407,21 @@ class _ReviewViewState extends State<ReviewView>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Row(
+          children: [
+            _translateOffsetLeft(
+              TextLinkButton(
+                label: _l10n.reviewRevert,
+                onPressed: _reviewController.canRevert ? _revert : null,
+              ),
+            ),
+            const Spacer(),
+            _translateOffsetRight(
+              TextLinkButton(label: _l10n.reviewSkip, onPressed: _skip),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.gapMedium,),
         Row(
           children: [
             Expanded(

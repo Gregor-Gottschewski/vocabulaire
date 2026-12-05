@@ -599,6 +599,12 @@ abstract class AppLocalizations {
   /// **'Überspringen'**
   String get reviewSkip;
 
+  /// No description provided for @reviewRevert.
+  ///
+  /// In de, this message translates to:
+  /// **'Rückgängig'**
+  String get reviewRevert;
+
   /// No description provided for @reviewExample.
   ///
   /// In de, this message translates to:

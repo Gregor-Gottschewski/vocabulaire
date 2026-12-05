@@ -284,6 +284,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get reviewSkip => 'Überspringen';
 
   @override
+  String get reviewRevert => 'Rückgängig';
+
+  @override
   String reviewExample(String example) {
     return 'Beispiel: $example';
   }

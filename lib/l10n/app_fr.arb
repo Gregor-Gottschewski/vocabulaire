@@ -145,6 +145,7 @@
   "reviewGood": "Bien",
   "reviewEasy": "Facile",
   "reviewSkip": "Passer",
+  "reviewRevert": "Annuler",
   "reviewExample": "Exemple : {example}",
   "@reviewExample": {
     "placeholders": {
