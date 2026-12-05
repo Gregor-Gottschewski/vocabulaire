@@ -1,17 +1,14 @@
 import 'package:vocabulaire/features/groups/services/group_transfer_service.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:uuid/uuid.dart';
 import 'package:vocabulaire/features/groups/repositories/group_repository.dart';
 import 'package:vocabulaire/features/groups/models/group_draft.dart';
 import 'package:vocabulaire/l10n/app_localizations.dart';
 import 'package:vocabulaire/core/models/app_language.dart';
 import 'package:vocabulaire/core/models/group_type.dart';
 import 'package:vocabulaire/core/models/field_limits.dart';
-import 'package:vocabulaire/features/groups/models/vocabulary_group.dart';
 import 'package:vocabulaire/core/errors/app_exception.dart';
 import 'package:vocabulaire/core/errors/app_exception_ui.dart';
 import 'package:vocabulaire/features/subscription/services/usage_service.dart';
-import 'package:vocabulaire/core/theme/app_page_route.dart';
 import 'package:vocabulaire/core/theme/app_spacing.dart';
 import 'package:vocabulaire/core/theme/app_typography.dart';
 import 'package:vocabulaire/core/widgets/app_dialog.dart';
@@ -49,8 +46,6 @@ class _CreateGroupDetailViewState extends State<CreateGroupDetailView> {
   final GroupRepository _groupRepository = GroupRepository();
   final TextEditingController _nameController = TextEditingController();
   late AppLocalizations _l10n;
-  String? _source;
-  String? _target;
   bool _saveOnline = true;
   bool _isSyncing = false;
 
@@ -60,8 +55,6 @@ class _CreateGroupDetailViewState extends State<CreateGroupDetailView> {
   void initState() {
     super.initState();
     _nameController.text = widget.draft.name;
-    _source = widget.draft.sourceLanguage;
-    _target = widget.draft.targetLanguage;
     if (_isEditing && widget.draft.id != null) {
       _saveOnline = !_groupRepository.isLocal(widget.draft.id!);
     }
@@ -79,51 +72,32 @@ class _CreateGroupDetailViewState extends State<CreateGroupDetailView> {
     _l10n = AppLocalizations.of(context)!;
   }
 
-  Future<String?> _showLanguagePicker(String title, String? langCode) {
-    return Navigator.of(context).push<String>(
-      AppPageRoute(
-        builder: (_) => LanguagePickerView(
-          title: title,
-          backLabel: _l10n.createGroupNavTitle,
-          selectedCode: langCode,
-        ),
-      ),
+  Future<void> _pickLanguage(
+    String title,
+    String? selected,
+    ValueChanged<String> choose,
+  ) async {
+    final result = await pickLanguage(
+      context,
+      title: title,
+      backLabel: _l10n.createGroupNavTitle,
+      selectedCode: selected,
     );
+    if (result == null || !mounted) return;
+    setState(() => choose(result));
   }
 
-  Future<void> _pickSourceLanguage() async {
-    final result = await _showLanguagePicker(
-      _l10n.createBoxSourceLanguagePickerTitle,
-      _source,
-    );
-    if (result == null) return;
-    if (result == _target) {
-      _target = _source;
-      _source = result;
-    }
-    setState(() {});
-  }
+  Future<void> _pickSourceLanguage() => _pickLanguage(
+    _l10n.createBoxSourceLanguagePickerTitle,
+    widget.draft.sourceLanguage,
+    widget.draft.chooseSourceLanguage,
+  );
 
-  Future<void> _pickTargetLanguage() async {
-    final result = await _showLanguagePicker(
-      _l10n.createBoxTargetLanguagePickerTitle,
-      _target,
-    );
-    if (result == null) return;
-    if (result == _source) {
-      _source = _target;
-      _target = result;
-    }
-    setState(() {});
-  }
-
-  /// Renders a language code as its display name — falls back to the raw
-  /// text for custom (non-[AppLanguage]) entries.
-  String _languageLabel(String? code) {
-    if (code == null) return '';
-    final language = AppLanguage.fromCode(code);
-    return language?.displayName(_l10n) ?? code;
-  }
+  Future<void> _pickTargetLanguage() => _pickLanguage(
+    _l10n.createBoxTargetLanguagePickerTitle,
+    widget.draft.targetLanguage,
+    widget.draft.chooseTargetLanguage,
+  );
 
   /// Moves the group between local and online storage. No confirmation
   /// dialog — reverts the toggle and shows an error on failure.
@@ -137,28 +111,14 @@ class _CreateGroupDetailViewState extends State<CreateGroupDetailView> {
     });
 
     try {
-      if (value) {
-        widget.draft.id = await GroupTransferService.instance.moveGroupOnline(
-          groupId,
-        );
-      } else {
-        await GroupTransferService.instance.moveGroupOffline(groupId);
-      }
+      widget.draft.id = await GroupTransferService.instance.setOnline(
+        groupId,
+        value,
+      );
     } on AppException catch (e) {
       if (!mounted) return;
       setState(() => _saveOnline = !value);
       await context.showAppError(e);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _saveOnline = !value);
-      await context.showAppError(
-        AppException(
-          value
-              ? AppError.moveGroupOnlineFailed
-              : AppError.moveGroupOfflineFailed,
-          details: e,
-        ),
-      );
     } finally {
       if (mounted) setState(() => _isSyncing = false);
     }
@@ -168,11 +128,10 @@ class _CreateGroupDetailViewState extends State<CreateGroupDetailView> {
     final name = _nameController.text.trim();
 
     if (name.isEmpty) {
-      await showAppDialog(
+      await showAppNotice(
         context: context,
         title: _l10n.commonError,
         message: _l10n.createBoxNameEmpty,
-        actions: [AppDialogAction(label: _l10n.commonOk, onPressed: () {})],
       );
       return;
     }
@@ -194,20 +153,12 @@ class _CreateGroupDetailViewState extends State<CreateGroupDetailView> {
       return;
     }
 
-    final isVocabulary = widget.draft.type == GroupType.vocabulary;
-    final isPremium = UsageService.instance.listenable.value.isPremium;
-    final group = VocabularyGroup(
-      id: const Uuid().v4(),
-      name: name,
-      type: widget.draft.type.name,
-      sourceLanguage: isVocabulary ? _source : null,
-      targetLanguage: isVocabulary ? _target : null,
-    );
-
+    widget.draft.name = name;
     try {
-      await _groupRepository.addGroups([
-        group,
-      ], online: isPremium && _saveOnline);
+      final group = await _groupRepository.createGroup(
+        widget.draft,
+        saveOnline: _saveOnline,
+      );
       if (!mounted) return;
       Navigator.of(context, rootNavigator: true).pop(group);
     } on AppException catch (e) {
@@ -281,12 +232,18 @@ class _CreateGroupDetailViewState extends State<CreateGroupDetailView> {
                         children: [
                           KeyValueRow.value(
                             label: _l10n.createBoxSourceLanguageLabel,
-                            value: _languageLabel(_source),
+                            value: AppLanguage.labelFor(
+                              widget.draft.sourceLanguage,
+                              _l10n,
+                            ),
                             onTap: _isEditing ? null : _pickSourceLanguage,
                           ),
                           KeyValueRow.value(
                             label: _l10n.createBoxTargetLanguageLabel,
-                            value: _languageLabel(_target),
+                            value: AppLanguage.labelFor(
+                              widget.draft.targetLanguage,
+                              _l10n,
+                            ),
                             onTap: _isEditing ? null : _pickTargetLanguage,
                           ),
                         ],

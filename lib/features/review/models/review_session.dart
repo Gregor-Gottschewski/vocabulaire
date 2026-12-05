@@ -26,6 +26,15 @@ abstract final class ReviewSession {
     return items;
   }
 
+  /// The cards of [box] which are due now, respecting its daily limit.
+  static List<ReviewableItem> dueItems(VocabularyBox box) => filterItems(
+    reviewableItemsForBox(box),
+    onlyTimely: true,
+    method: LearningMethod.all,
+    dailyLimitEnabled: box.dailyLimitEnabled,
+    remainingNewCards: box.remainingNewCardsToday,
+  );
+
   /// Filters [items] down to the ones matching [onlyTimely] and [method].
   /// Following heuristics based on FSRS card properties:
   ///   - `onlyDifficult`: Cards with difficulty >= 7.0.

@@ -1,16 +1,12 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:uuid/uuid.dart';
 import 'package:vocabulaire/features/boxes/repositories/box_repository.dart';
 import 'package:vocabulaire/features/boxes/models/box_draft.dart';
-import 'package:vocabulaire/features/groups/repositories/group_repository.dart';
 import 'package:vocabulaire/l10n/app_localizations.dart';
 import 'package:vocabulaire/core/models/app_language.dart';
 import 'package:vocabulaire/core/models/group_type.dart';
 import 'package:vocabulaire/core/models/field_limits.dart';
-import 'package:vocabulaire/features/boxes/models/vocabulary_box.dart';
 import 'package:vocabulaire/core/errors/app_exception.dart';
 import 'package:vocabulaire/core/errors/app_exception_ui.dart';
-import 'package:vocabulaire/core/theme/app_page_route.dart';
 import 'package:vocabulaire/core/theme/app_spacing.dart';
 import 'package:vocabulaire/core/theme/app_typography.dart';
 import 'package:vocabulaire/core/widgets/app_dialog.dart';
@@ -35,20 +31,15 @@ class CreateBoxDetailView extends StatefulWidget {
 
 class _CreateBoxDetailViewState extends State<CreateBoxDetailView> {
   final BoxRepository _boxRepository = BoxRepository();
-  final GroupRepository _groupRepository = GroupRepository();
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _descController = TextEditingController();
   late AppLocalizations _l10n;
-  String? _source;
-  String? _target;
 
   @override
   void initState() {
     super.initState();
     _nameController.text = widget.draft.name;
     _descController.text = widget.draft.description;
-    _source = widget.draft.sourceLanguage;
-    _target = widget.draft.targetLanguage;
   }
 
   @override
@@ -66,103 +57,61 @@ class _CreateBoxDetailViewState extends State<CreateBoxDetailView> {
 
   bool get _isEditing => widget.draft.id != null;
 
-  Future<String?> _showLanguagePicker(String title, String? langCode) {
-    return Navigator.of(context).push<String>(
-      AppPageRoute(
-        builder: (_) => LanguagePickerView(
-          title: title,
-          backLabel: _l10n.createBoxNavTitle,
-          selectedCode: langCode,
-        ),
-      ),
+  Future<void> _pickLanguage(
+    String title,
+    String? selected,
+    ValueChanged<String> choose,
+  ) async {
+    final result = await pickLanguage(
+      context,
+      title: title,
+      backLabel: _l10n.createBoxNavTitle,
+      selectedCode: selected,
     );
+    if (result == null || !mounted) return;
+    setState(() => choose(result));
   }
 
-  Future<void> _pickSourceLanguage() async {
-    final result = await _showLanguagePicker(
-      _l10n.createBoxSourceLanguagePickerTitle,
-      _source,
-    );
-    if (result == null) return;
-    setState(() => _source = result);
-  }
+  Future<void> _pickSourceLanguage() => _pickLanguage(
+    _l10n.createBoxSourceLanguagePickerTitle,
+    widget.draft.sourceLanguage,
+    (code) => widget.draft.sourceLanguage = code,
+  );
 
-  Future<void> _pickTargetLanguage() async {
-    final result = await _showLanguagePicker(
-      _l10n.createBoxTargetLanguagePickerTitle,
-      _target,
-    );
-    if (result == null) return;
-    setState(() => _target = result);
-  }
-
-  /// Renders a language code as its display name — falls back to the raw
-  /// text for custom (non-[AppLanguage]) entries.
-  String _languageLabel(String? code) {
-    if (code == null) return '';
-    final language = AppLanguage.fromCode(code);
-    return language?.displayName(_l10n) ?? code;
-  }
+  Future<void> _pickTargetLanguage() => _pickLanguage(
+    _l10n.createBoxTargetLanguagePickerTitle,
+    widget.draft.targetLanguage,
+    (code) => widget.draft.targetLanguage = code,
+  );
 
   Future<void> _onFinish() async {
     final name = _nameController.text.trim();
-    final description = _descController.text.trim();
-
     if (name.isEmpty) {
-      await showAppDialog(
+      await showAppNotice(
         context: context,
         title: _l10n.commonError,
         message: _l10n.createBoxNameEmpty,
-        actions: [AppDialogAction(label: _l10n.commonOk, onPressed: () {})],
       );
       return;
     }
 
-    setState(() => {});
+    widget.draft
+      ..name = name
+      ..description = _descController.text.trim();
 
-    final isVocabulary = widget.draft.type == GroupType.vocabulary;
+    if (_isEditing) {
+      _boxRepository.applyDraft(widget.draft);
+      Navigator.of(context).pop();
+      return;
+    }
 
     try {
-      if (_isEditing) {
-        final boxId = widget.draft.id!;
-        final current = _boxRepository.getBox(boxId);
-        if (current == null) {
-          if (!mounted) return;
-          Navigator.of(context).pop();
-          return;
-        }
-        final updated = current.copyWith(
-          name: name,
-          description: description,
-          sourceLanguage: isVocabulary ? _source : null,
-          targetLanguage: isVocabulary ? _target : null,
-        );
-        _boxRepository.updateBox(boxId, updated);
-        if (!mounted) return;
-        Navigator.of(context).pop();
-        return;
-      }
-
-      final groupId = widget.draft.groupId;
-      final box = VocabularyBox(
-        id: const Uuid().v4(),
-        name: name,
-        description: description,
-        vocabularies: const [],
-        type: widget.draft.type.name,
-        sourceLanguage: isVocabulary ? _source : null,
-        targetLanguage: isVocabulary ? _target : null,
-        groupId: groupId ?? '',
-      );
-      final online = groupId != null && !_groupRepository.isLocal(groupId);
-      await _boxRepository.addBoxes([box], online: online);
+      final box = await _boxRepository.createBox(widget.draft);
       if (!mounted) return;
       Navigator.of(context, rootNavigator: true).pop((box: box, key: box.id));
     } on AppException catch (e) {
       if (!mounted) return;
       await context.showAppError(e);
-    } finally {
-      if (mounted) setState(() => {});
     }
   }
 
@@ -214,12 +163,18 @@ class _CreateBoxDetailViewState extends State<CreateBoxDetailView> {
                         children: [
                           KeyValueRow.value(
                             label: _l10n.createBoxSourceLanguageLabel,
-                            value: _languageLabel(_source),
+                            value: AppLanguage.labelFor(
+                              widget.draft.sourceLanguage,
+                              _l10n,
+                            ),
                             onTap: _pickSourceLanguage,
                           ),
                           KeyValueRow.value(
                             label: _l10n.createBoxTargetLanguageLabel,
-                            value: _languageLabel(_target),
+                            value: AppLanguage.labelFor(
+                              widget.draft.targetLanguage,
+                              _l10n,
+                            ),
                             onTap: _pickTargetLanguage,
                           ),
                         ],

@@ -376,6 +376,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get export => 'Export';
 
   @override
+  String exportBoxTitle(String name) {
+    return 'Export $name';
+  }
+
+  @override
   String get exportProgressDialogTitle => 'Export learning progress?';
 
   @override
@@ -587,6 +592,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loginPasswordLabel => 'Password';
+
+  @override
+  String get loginRepeatPasswordLabel => 'Repeat password';
 
   @override
   String get loginSubmitButton => 'Sign in';

@@ -755,6 +755,12 @@ abstract class AppLocalizations {
   /// **'Exportieren'**
   String get export;
 
+  /// No description provided for @exportBoxTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} exportieren'**
+  String exportBoxTitle(String name);
+
   /// No description provided for @exportProgressDialogTitle.
   ///
   /// In de, this message translates to:
@@ -1132,6 +1138,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Passwort'**
   String get loginPasswordLabel;
+
+  /// No description provided for @loginRepeatPasswordLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Passwort wiederholen'**
+  String get loginRepeatPasswordLabel;
 
   /// No description provided for @loginSubmitButton.
   ///

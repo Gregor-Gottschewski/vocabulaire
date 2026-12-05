@@ -1,10 +1,8 @@
+import 'package:vocabulaire/features/auth/services/account_deletion_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vocabulaire/l10n/app_localizations.dart';
-import 'package:vocabulaire/features/auth/services/local_data_deletion_service.dart';
-import 'package:vocabulaire/features/auth/services/local_ownership_service.dart';
 import 'package:vocabulaire/core/errors/app_exception.dart';
 import 'package:vocabulaire/core/errors/app_exception_ui.dart';
-import 'package:vocabulaire/features/auth/services/auth_service.dart';
 import 'package:vocabulaire/core/theme/app_spacing.dart';
 import 'package:vocabulaire/core/theme/app_typography.dart';
 import 'package:vocabulaire/core/theme/theme_context_ext.dart';
@@ -43,27 +41,21 @@ class _DeleteAccountView extends State<DeleteAccountView> {
   Future<void> _confirmAndDelete() async {
     final password = _passwordController.text;
 
-    await showAppDialog(
+    final confirmed = await showAppConfirm(
       context: context,
       title: _l10n.deleteAccountConfirmTitle,
       message: _l10n.deleteAccountConfirmMessage,
-      actions: [
-        AppDialogAction(label: _l10n.commonCancel, onPressed: () {}),
-        AppDialogAction(
-          label: _l10n.deleteAccountConfirmButton,
-          destructive: true,
-          onPressed: () => _deleteAccount(password),
-        ),
-      ],
+      confirmLabel: _l10n.deleteAccountConfirmButton,
     );
+    if (confirmed && mounted) await _deleteAccount(password);
   }
 
   Future<void> _deleteAccount(String password) async {
     setState(() => _isLoading = true);
     try {
-      final uid = LocalOwnershipService.instance.currentUid;
-      await AuthService.instance.deleteAccount(currentPassword: password);
-      await LocalDataDeletionService.instance.clearLocalData(uid);
+      await AccountDeletionService.instance.deleteAccount(
+        currentPassword: password,
+      );
     } on AppException catch (e) {
       if (!mounted) return;
       await context.showAppError(e);

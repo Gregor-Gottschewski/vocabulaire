@@ -1,8 +1,8 @@
+import 'package:vocabulaire/features/boxes/widgets/daily_limit_sheet.dart';
+import 'package:vocabulaire/features/boxes/controllers/box_detail_controller.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:vocabulaire/features/groups/repositories/group_repository.dart';
 import 'package:vocabulaire/l10n/app_localizations.dart';
 import 'package:vocabulaire/features/boxes/repositories/box_repository.dart';
-import 'package:vocabulaire/core/models/group_type.dart';
 import 'package:vocabulaire/features/review/views/review_view.dart';
 
 import 'package:vocabulaire/features/review/models/review_session.dart';
@@ -14,10 +14,8 @@ import 'package:vocabulaire/core/theme/app_typography.dart';
 import 'package:vocabulaire/core/theme/theme_context_ext.dart';
 import 'package:vocabulaire/features/vocabulary/views/vocabulary_list_view.dart';
 import 'package:vocabulaire/core/widgets/app_bottom_sheet.dart';
-import 'package:vocabulaire/features/boxes/widgets/daily_limit_stepper.dart';
 import 'package:vocabulaire/features/review/widgets/due_refresh_mixin.dart';
 import 'package:vocabulaire/core/widgets/key_value_row.dart';
-import 'package:vocabulaire/core/widgets/pill_toggle.dart';
 import 'package:vocabulaire/core/widgets/primary_action_button.dart';
 import 'package:vocabulaire/core/widgets/selectable_option_card.dart';
 import 'package:vocabulaire/core/widgets/text_link_button.dart';
@@ -37,35 +35,23 @@ class BoxDetailView extends StatefulWidget {
 class _BoxDetailWidget extends State<BoxDetailView>
     with DueRefreshMixin<BoxDetailView> {
   late final ValueNotifier<List<MapEntry<String, VocabularyBox>>> _boxNotifier;
+  late final BoxDetailController _options;
   late AppLocalizations _l10n;
-  bool _onlyTimely = true;
-  bool _reversed = false;
-  LearningMethod _selectedOption = LearningMethod.all;
-  bool _dailyLimitEnabled = false;
-  int _dailyLimit = 20;
 
   @override
   void initState() {
     super.initState();
     _boxNotifier = BoxRepository().listenableForKeys([widget.boxKey]);
-    _dailyLimitEnabled = widget.box.dailyLimitEnabled;
-    _dailyLimit = widget.box.dailyLimit;
+    _options = BoxDetailController(widget.box, boxKey: widget.boxKey)
+      ..addListener(_onOptionsChanged);
   }
 
-  /// Persists the daily-limit settings, reading the box fresh from
-  /// [BoxRepository] rather than relying on the possibly stale [widget.box].
-  void _persistDailyLimit({bool? enabled, int? limit}) {
-    final current = BoxRepository().getBox(widget.boxKey) ?? widget.box;
-    final updated = current.copyWith(
-      dailyLimitEnabled: enabled,
-      dailyLimit: limit,
-    );
-    BoxRepository().updateBox(widget.boxKey, updated);
-  }
+  void _onOptionsChanged() => setState(() {});
 
   @override
   void dispose() {
     _boxNotifier.dispose();
+    _options.dispose();
     super.dispose();
   }
 
@@ -83,79 +69,46 @@ class _BoxDetailWidget extends State<BoxDetailView>
         for (final method in LearningMethod.values)
           SelectableOptionCard(
             title: method.label(_l10n),
-            selected: method == _selectedOption,
+            selected: method == _options.method,
             onTap: () => Navigator.of(context).pop(method),
           ),
       ],
     );
-    if (result != null) setState(() => _selectedOption = result);
+    if (result != null) _options.method = result;
   }
 
   Future<void> _editDailyLimit() async {
-    var enabled = _dailyLimitEnabled;
-    var limit = _dailyLimit;
-
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: context.colors.background,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-      builder: (sheetContext) {
-        return StatefulBuilder(
-          builder: (sheetContext, setSheetState) {
-            final colors = sheetContext.colors;
-            return SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.pageHorizontal,
-                  AppSpacing.sectionGap,
-                  AppSpacing.pageHorizontal,
-                  AppSpacing.sectionGap,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            _l10n.boxDetailDailyLimitEnable,
-                            style: AppTypography.bodySans.copyWith(
-                              color: colors.textPrimary,
-                            ),
-                          ),
-                        ),
-                        PillToggle(
-                          value: enabled,
-                          onChanged: (v) => setSheetState(() => enabled = v),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.sectionGap),
-                    Opacity(
-                      opacity: enabled ? 1 : 0.35,
-                      child: IgnorePointer(
-                        ignoring: !enabled,
-                        child: DailyLimitStepper(
-                          value: limit,
-                          onChanged: (v) => setSheetState(() => limit = v),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
+    final result = await showDailyLimitSheet(
+      context,
+      enabled: _options.dailyLimitEnabled,
+      limit: _options.dailyLimit,
     );
+    if (!mounted) return;
+    _options.setDailyLimit(enabled: result.enabled, limit: result.limit);
+  }
 
-    setState(() {
-      _dailyLimitEnabled = enabled;
-      _dailyLimit = limit;
-    });
-    _persistDailyLimit(enabled: enabled, limit: limit);
+  void _openVocabularyList() {
+    Navigator.of(context).push(
+      AppPageRoute(
+        builder: (_) => VocabularyListView(
+          multipleBoxes: false,
+          boxListenable: _boxNotifier,
+        ),
+      ),
+    );
+  }
+
+  void _startSession() {
+    Navigator.of(context).push(
+      AppPageRoute(
+        builder: (_) => ReviewView(
+          boxKey: widget.boxKey,
+          onlyTimely: _options.onlyTimely,
+          learningMethod: _options.method,
+          reversed: _options.reversed,
+        ),
+      ),
+    );
   }
 
   @override
@@ -166,15 +119,7 @@ class _BoxDetailWidget extends State<BoxDetailView>
     final items = ReviewSession.reviewableItemsForBox(box);
     scheduleDueRebuild(items);
 
-    final matchingCards = ReviewSession.filterItems(
-      items,
-      onlyTimely: _onlyTimely,
-      method: _selectedOption,
-      dailyLimitEnabled: box.dailyLimitEnabled,
-      remainingNewCards: box.remainingNewCardsToday,
-    );
-
-    final groupType = GroupRepository().getGroup(widget.box.groupId)?.type;
+    final matchingCards = _options.matching(box, items);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -207,27 +152,27 @@ class _BoxDetailWidget extends State<BoxDetailView>
         const SizedBox(height: AppSpacing.sectionGap),
         KeyValueRowGroup(
           children: [
-            if (groupType == GroupType.vocabulary.name)
+            if (_options.canReverse(box))
               KeyValueRow.toggle(
                 label: _l10n.boxDetailFlipLanguages,
-                value: _reversed,
-                onChanged: (v) => setState(() => _reversed = v),
+                value: _options.reversed,
+                onChanged: (v) => _options.reversed = v,
               ),
 
             KeyValueRow.toggle(
               label: _l10n.boxDetailDueVocabs,
-              value: _onlyTimely,
-              onChanged: (v) => setState(() => _onlyTimely = v),
+              value: _options.onlyTimely,
+              onChanged: (v) => _options.onlyTimely = v,
             ),
             KeyValueRow.value(
               label: _l10n.boxDetailMethod,
-              value: _selectedOption.label(_l10n),
+              value: _options.method.label(_l10n),
               onTap: _pickMethod,
             ),
             KeyValueRow.value(
               label: _l10n.boxDetailDailyLimit,
-              value: _dailyLimitEnabled
-                  ? _l10n.boxDetailDailyLimitValue(_dailyLimit)
+              value: _options.dailyLimitEnabled
+                  ? _l10n.boxDetailDailyLimitValue(_options.dailyLimit)
                   : _l10n.boxDetailDailyLimitOff,
               onTap: _editDailyLimit,
             ),
@@ -236,34 +181,12 @@ class _BoxDetailWidget extends State<BoxDetailView>
         const Spacer(),
         TextLinkButton(
           label: _l10n.boxDetailEditVocabs,
-          onPressed: () {
-            Navigator.of(context).push(
-              AppPageRoute(
-                builder: (_) => VocabularyListView(
-                  multipleBoxes: false,
-                  boxListenable: _boxNotifier,
-                ),
-              ),
-            );
-          },
+          onPressed: _openVocabularyList,
         ),
         const SizedBox(height: AppSpacing.gapMedium),
         PrimaryActionButton(
           label: _l10n.boxDetailStart,
-          onPressed: matchingCards.isNotEmpty
-              ? () {
-                  Navigator.of(context).push(
-                    AppPageRoute(
-                      builder: (_) => ReviewView(
-                        boxKey: widget.boxKey,
-                        onlyTimely: _onlyTimely,
-                        learningMethod: _selectedOption,
-                        reversed: _reversed,
-                      ),
-                    ),
-                  );
-                }
-              : null,
+          onPressed: matchingCards.isNotEmpty ? _startSession : null,
         ),
       ],
     );

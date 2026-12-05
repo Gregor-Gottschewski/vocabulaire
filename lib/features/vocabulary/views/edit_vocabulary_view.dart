@@ -75,36 +75,21 @@ class _EditVocabularyViewState extends State<EditVocabularyView> {
     _l10n = AppLocalizations.of(context)!;
   }
 
-  /// Shows a dialog and returns whether the confirming action was chosen.
   Future<bool> _confirm({
     required String title,
     required String message,
     required String confirmLabel,
-  }) async {
-    if (!mounted) return false;
-    var confirmed = false;
-    await showAppDialog(
-      context: context,
-      title: title,
-      message: message,
-      actions: [
-        AppDialogAction(label: _l10n.commonCancel, onPressed: () {}),
-        AppDialogAction(
-          label: confirmLabel,
-          destructive: true,
-          onPressed: () => confirmed = true,
-        ),
-      ],
-    );
-    return confirmed;
-  }
+  }) async =>
+      mounted &&
+      await showAppConfirm(
+        context: context,
+        title: title,
+        message: message,
+        confirmLabel: confirmLabel,
+      );
 
-  Future<void> _showNotice(String title, String message) => showAppDialog(
-    context: context,
-    title: title,
-    message: message,
-    actions: [AppDialogAction(label: _l10n.commonOk, onPressed: () {})],
-  );
+  Future<void> _showNotice(String title, String message) =>
+      showAppNotice(context: context, title: title, message: message);
 
   /// Saves after asking about missing input or duplicates. Returns whether the
   /// vocabulary was saved.

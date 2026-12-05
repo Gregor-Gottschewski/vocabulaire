@@ -1,6 +1,6 @@
+import 'package:vocabulaire/core/services/external_links.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:vocabulaire/l10n/app_localizations.dart';
 import 'package:vocabulaire/core/errors/app_exception.dart';
 import 'package:vocabulaire/core/errors/app_exception_ui.dart';
@@ -125,27 +125,9 @@ class _SubscriptionViewState extends State<SubscriptionView> {
     }
   }
 
-  Future<void> _launchEula() async {
-    if (!await launchUrl(
-      Uri.parse(
-        "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/",
-      ),
-    )) {
-      throw Exception('Could not launch EULA link');
-    }
-  }
-
-  Future<void> _launchPrivacyPolicy() async {
-    final languageCode = Localizations.localeOf(context).languageCode;
-    final uri = Uri.parse(
-      languageCode == 'de'
-          ? 'https://gregor-gottschewski.github.io/vocabulaire/de/datenschutz/'
-          : 'https://gregor-gottschewski.github.io/vocabulaire/privacy/',
-    );
-    if (!await launchUrl(uri)) {
-      throw Exception('Could not launch privacy policy link');
-    }
-  }
+  Future<void> _launchPrivacyPolicy() => ExternalLinks.openPrivacyPolicy(
+    Localizations.localeOf(context).languageCode,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -158,7 +140,7 @@ class _SubscriptionViewState extends State<SubscriptionView> {
     return AppScaffold(
       backLabel: _l10n.back,
       actions: [
-        TextLinkButton(label: "EULA", onPressed: () => _launchEula()),
+        TextLinkButton(label: "EULA", onPressed: ExternalLinks.openEula),
         TextLinkButton(
           label: _l10n.subscriptionRestore,
           onPressed: _isPurchasePending ? null : _restore,

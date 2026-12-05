@@ -1,3 +1,4 @@
+import 'package:vocabulaire/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:vocabulaire/core/theme/app_spacing.dart';
@@ -47,6 +48,52 @@ Future<T?> showAppDialog<T>({
     ),
   );
 }
+
+/// Shows a dialog with a cancel and a confirming action. Returns whether the
+/// confirming action was chosen.
+Future<bool> showAppConfirm({
+  required BuildContext context,
+  required String title,
+  String? message,
+  required String confirmLabel,
+  bool destructive = true,
+}) async {
+  var confirmed = false;
+  await showAppDialog(
+    context: context,
+    title: title,
+    message: message,
+    actions: [
+      AppDialogAction(
+        label: AppLocalizations.of(context)!.commonCancel,
+        onPressed: () {},
+      ),
+      AppDialogAction(
+        label: confirmLabel,
+        destructive: destructive,
+        onPressed: () => confirmed = true,
+      ),
+    ],
+  );
+  return confirmed;
+}
+
+/// Shows a dialog which can only be acknowledged.
+Future<void> showAppNotice({
+  required BuildContext context,
+  required String title,
+  required String message,
+}) => showAppDialog(
+  context: context,
+  title: title,
+  message: message,
+  actions: [
+    AppDialogAction(
+      label: AppLocalizations.of(context)!.commonOk,
+      onPressed: () {},
+    ),
+  ],
+);
 
 /// [AppDialog] is the main dialog element of this application.
 class AppDialog extends StatelessWidget {

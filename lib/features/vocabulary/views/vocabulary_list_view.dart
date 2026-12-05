@@ -1,3 +1,4 @@
+import 'package:vocabulaire/features/vocabulary/models/vocabulary_listing.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vocabulaire/l10n/app_localizations.dart';
@@ -25,15 +26,6 @@ class VocabularyListView extends StatefulWidget {
 
   @override
   State<VocabularyListView> createState() => _VocabularyListViewState();
-}
-
-/// Helper class to combine box key, box and vocabulary for easier list rendering
-class _BoxVocabulary {
-  final String boxKey;
-  final VocabularyBox box;
-  final Vocabulary vocabulary;
-
-  _BoxVocabulary(this.boxKey, this.box, this.vocabulary);
 }
 
 class _VocabularyListViewState extends State<VocabularyListView> {
@@ -99,27 +91,8 @@ class _VocabularyListViewState extends State<VocabularyListView> {
       builder: (context, entries, _) {
         final firstEntry = entries.isEmpty ? null : entries.first;
 
-        final items =
-            entries.expand((entry) {
-              final boxKey = entry.key;
-              final box = entry.value;
-              return box.vocabularies.map(
-                (v) => _BoxVocabulary(boxKey, box, v),
-              );
-            }).toList()..sort(
-              (a, b) => a.vocabulary.word.toLowerCase().compareTo(
-                b.vocabulary.word.toLowerCase(),
-              ),
-            );
-
-        final query = _searchController.text.trim().toLowerCase();
-        final filteredItems = query.isEmpty
-            ? items
-            : items.where((item) {
-                final word = item.vocabulary.word.toLowerCase();
-                final meaning = item.vocabulary.meaning.toLowerCase();
-                return word.contains(query) || meaning.contains(query);
-              }).toList();
+        final items = listVocabularies(entries);
+        final filteredItems = searchVocabularies(items, _searchController.text);
 
         return AppScaffold(
           bottomGap: false,

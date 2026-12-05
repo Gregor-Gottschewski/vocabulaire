@@ -1,3 +1,4 @@
+import 'package:vocabulaire/core/theme/app_page_route.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vocabulaire/l10n/app_localizations.dart';
 import 'package:vocabulaire/core/models/app_language.dart';
@@ -11,6 +12,22 @@ import 'package:vocabulaire/core/widgets/key_value_row.dart';
 import 'package:vocabulaire/core/widgets/primary_action_button.dart';
 import 'package:vocabulaire/core/widgets/section_title.dart';
 import 'package:vocabulaire/core/widgets/selectable_option_card.dart';
+
+/// Opens [LanguagePickerView] and returns the chosen language.
+Future<String?> pickLanguage(
+  BuildContext context, {
+  required String title,
+  required String backLabel,
+  String? selectedCode,
+}) => Navigator.of(context).push<String>(
+  AppPageRoute(
+    builder: (_) => LanguagePickerView(
+      title: title,
+      backLabel: backLabel,
+      selectedCode: selectedCode,
+    ),
+  ),
+);
 
 /// A generic full-screen, searchable list of all [AppLanguage]s, plus a
 /// "Custom..." entry at the top that lets the user type an arbitrary

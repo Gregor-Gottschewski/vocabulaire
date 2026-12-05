@@ -32,6 +32,13 @@ enum AppLanguage {
     return null;
   }
 
+  /// Display name of a language code — falls back to the raw text for custom
+  /// (non-[AppLanguage]) entries.
+  static String labelFor(String? code, AppLocalizations l10n) {
+    if (code == null) return '';
+    return fromCode(code)?.displayName(l10n) ?? code;
+  }
+
   String displayName(AppLocalizations l10n) {
     switch (this) {
       case AppLanguage.german:

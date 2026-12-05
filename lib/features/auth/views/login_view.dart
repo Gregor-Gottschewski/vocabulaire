@@ -195,7 +195,7 @@ class _LoginViewState extends State<LoginView> {
                 if (_isRegisterMode) ...[
                   const SizedBox(height: AppSpacing.gapMedium),
                   LabelTextField(
-                    label: "Repeat Password",
+                    label: _l10n.loginRepeatPasswordLabel.toUpperCase(),
                     textField: AppTextField(
                       controller: _repeatPasswordController,
                       obscureText: true,

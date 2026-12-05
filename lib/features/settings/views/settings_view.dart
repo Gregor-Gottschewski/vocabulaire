@@ -1,19 +1,13 @@
-import 'dart:async';
+import 'package:vocabulaire/core/services/external_links.dart';
+import 'package:vocabulaire/features/settings/controllers/settings_view_controller.dart';
 
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:package_info_plus/package_info_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:vocabulaire/l10n/app_localizations.dart';
 
-import 'package:vocabulaire/features/boxes/repositories/box_repository.dart';
 import 'package:vocabulaire/features/import_export/services/box_export_service.dart';
-import 'package:vocabulaire/features/settings/controllers/settings_controller.dart';
 import 'package:vocabulaire/features/settings/models/app_settings.dart';
 import 'package:vocabulaire/features/auth/services/auth_service.dart';
-import 'package:vocabulaire/features/boxes/services/box_sync_service.dart';
 import 'package:vocabulaire/features/import_export/widgets/export_share.dart';
-import 'package:vocabulaire/features/subscription/services/usage_service.dart';
 import 'package:vocabulaire/core/theme/app_page_route.dart';
 import 'package:vocabulaire/core/theme/app_spacing.dart';
 import 'package:vocabulaire/core/theme/app_typography.dart';
@@ -35,87 +29,23 @@ class SettingsView extends StatefulWidget {
 }
 
 class _SettingsViewState extends State<SettingsView> {
-  final SettingsController _controller = SettingsController();
-  final BoxRepository _boxRepository = BoxRepository();
-  final BoxSyncService _boxSync = BoxSyncService.instance;
-  final UsageService _usage = UsageService.instance;
+  final SettingsViewController _controller = SettingsViewController();
   late AppLocalizations _l10n;
-  bool _cardAnimations = true;
-  ListeningMode _listeningInReview = ListeningMode.sometimes;
-  bool _hasConnectivity = true;
-  bool _isExportingAll = false;
-  String? _versionLabel;
-  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
-  StreamSubscription<AppSettings?>? _settingsSubscription;
 
   @override
   void initState() {
     super.initState();
-    _initSettings();
-    _settingsSubscription = _controller.watch().listen((_) => _initSettings());
-    _initConnectivity();
-    _initVersion();
-    _boxSync.listenable.addListener(_onSyncChanged);
-    _usage.listenable.addListener(_onSyncChanged);
+    _controller.addListener(_onControllerChanged);
   }
 
   @override
   void dispose() {
-    _boxSync.listenable.removeListener(_onSyncChanged);
-    _usage.listenable.removeListener(_onSyncChanged);
-    _connectivitySubscription?.cancel();
-    _settingsSubscription?.cancel();
+    _controller.removeListener(_onControllerChanged);
+    _controller.dispose();
     super.dispose();
   }
 
-  void _onSyncChanged() {
-    if (mounted) setState(() {});
-  }
-
-  Future<void> _initVersion() async {
-    final info = await PackageInfo.fromPlatform();
-    if (mounted) {
-      setState(() => _versionLabel = '${info.version} (${info.buildNumber})');
-    }
-  }
-
-  Future<void> _initConnectivity() async {
-    final result = await Connectivity().checkConnectivity();
-    _onConnectivityChanged(result);
-    _connectivitySubscription = Connectivity().onConnectivityChanged.listen(
-      _onConnectivityChanged,
-    );
-  }
-
-  void _onConnectivityChanged(List<ConnectivityResult> results) {
-    final hasConnectivity = results.any(
-      (result) => result != ConnectivityResult.none,
-    );
-    if (mounted) setState(() => _hasConnectivity = hasConnectivity);
-  }
-
-  String get _syncStatusLabel {
-    if (!_hasConnectivity || _boxSync.isFromCache) {
-      return _l10n.settingsSyncStatusOffline;
-    }
-    if (_boxSync.hasPendingWrites) return _l10n.settingsSyncStatusSyncing;
-    return _l10n.settingsSyncStatusSynced;
-  }
-
-  String get _vocabularyUsageLabel {
-    final usage = _usage.listenable.value;
-    return _l10n.settingsVocabularyUsageValue(
-      usage.vocabularyCountOnline,
-      usage.vocabularyLimit,
-    );
-  }
-
-  String get _audioUsageLabel {
-    final usedBytes = _usage.listenable.value.audioBytesUsed;
-    final percent = (usedBytes / UsageService.audioStorageLimitBytes * 100)
-        .round();
-    return _l10n.settingsAudioUsageValue(percent);
-  }
+  void _onControllerChanged() => setState(() {});
 
   @override
   void didChangeDependencies() {
@@ -123,26 +53,11 @@ class _SettingsViewState extends State<SettingsView> {
     _l10n = AppLocalizations.of(context)!;
   }
 
-  /// Initialize settings to set UI to correct state.
-  Future<void> _initSettings() async {
-    if (!mounted) return;
-    setState(() {
-      _cardAnimations = _controller.getCardAnimations();
-      _listeningInReview = _controller.getListeningInReview();
-    });
-  }
-
-  /// Update card animation setting.
-  Future<void> _setCardAnimations(bool value) async {
-    setState(() => _cardAnimations = value);
-    await _controller.setCardAnimations(value);
-  }
-
-  /// Update listening-in-review setting.
-  Future<void> _setListeningInReview(ListeningMode value) async {
-    setState(() => _listeningInReview = value);
-    await _controller.setListeningInReview(value);
-  }
+  String get _syncStatusLabel => switch (_controller.syncStatus) {
+    SyncStatus.offline => _l10n.settingsSyncStatusOffline,
+    SyncStatus.syncing => _l10n.settingsSyncStatusSyncing,
+    SyncStatus.synced => _l10n.settingsSyncStatusSynced,
+  };
 
   String _listeningLabel(ListeningMode mode) => switch (mode) {
     ListeningMode.always => _l10n.settingsListeningAlways,
@@ -152,7 +67,7 @@ class _SettingsViewState extends State<SettingsView> {
 
   /// Exports all boxes as `.vocab` files grouped into a single ZIP archive
   Future<void> _exportAllBoxes() async {
-    final boxes = _boxRepository.boxes;
+    final boxes = _controller.boxes;
     if (boxes.isEmpty) return;
 
     final includeProgress = await context.confirmExportProgress();
@@ -164,48 +79,22 @@ class _SettingsViewState extends State<SettingsView> {
         includeProgress: includeProgress == AppDialogActionResult.yes,
       ),
       title: _l10n.settingsExportAll,
-      onStart: () => setState(() => _isExportingAll = true),
-      onFinish: () {
-        if (mounted) setState(() => _isExportingAll = false);
-      },
+      onStart: () => _controller.isExporting = true,
+      onFinish: () => _controller.isExporting = false,
     );
   }
 
-  Future<void> _openGithub() async {
-    final uri = Uri.parse(
-      'https://github.com/Gregor-Gottschewski/vocabulaire/',
-    );
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
-
-  Future<void> _openPrivacyPolicy() async {
-    final languageCode = Localizations.localeOf(context).languageCode;
-    final uri = Uri.parse(
-      languageCode == 'de'
-          ? 'https://gregor-gottschewski.github.io/vocabulaire/de/datenschutz/'
-          : 'https://gregor-gottschewski.github.io/vocabulaire/privacy/',
-    );
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
-
-  Future<void> _openSubscriptionManagement() async {
-    final uri = Uri.parse('https://apps.apple.com/account/subscriptions');
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
+  Future<void> _openPrivacyPolicy() => ExternalLinks.openPrivacyPolicy(
+    Localizations.localeOf(context).languageCode,
+  );
 
   Future<void> _confirmSignOut() async {
-    await showAppDialog(
+    final confirmed = await showAppConfirm(
       context: context,
       title: _l10n.settingsSignOutConfirmTitle,
-      actions: [
-        AppDialogAction(label: _l10n.commonCancel, onPressed: () {}),
-        AppDialogAction(
-          label: _l10n.settingsSignOut,
-          destructive: true,
-          onPressed: () => AuthService.instance.signOut(),
-        ),
-      ],
+      confirmLabel: _l10n.settingsSignOut,
     );
+    if (confirmed) await AuthService.instance.signOut();
   }
 
   @override
@@ -229,15 +118,15 @@ class _SettingsViewState extends State<SettingsView> {
               children: [
                 KeyValueRow.toggle(
                   label: _l10n.settingsCardAnimations,
-                  value: _cardAnimations,
-                  onChanged: _setCardAnimations,
+                  value: _controller.cardAnimations,
+                  onChanged: _controller.setCardAnimations,
                 ),
                 KeyValueRow.dropDown<ListeningMode>(
                   label: _l10n.settingsListeningInReview,
-                  value: _listeningInReview,
+                  value: _controller.listeningInReview,
                   values: ListeningMode.values,
                   labelOf: _listeningLabel,
-                  onChanged: _setListeningInReview,
+                  onChanged: _controller.setListeningInReview,
                 ),
               ],
             ),
@@ -247,23 +136,28 @@ class _SettingsViewState extends State<SettingsView> {
             KeyValueRowGroup(
               title: _l10n.settingsSectionPremiumFeatures,
               children: [
-                if (_usage.listenable.value.isPremium) ...[
+                if (_controller.isPremium) ...[
                   KeyValueRow.value(
                     label: _l10n.settingsSyncStatus,
                     value: _syncStatusLabel,
                   ),
                   KeyValueRow.value(
                     label: _l10n.settingsVocabularyUsage,
-                    value: _vocabularyUsageLabel,
+                    value: _l10n.settingsVocabularyUsageValue(
+                      _controller.usage.vocabularyCountOnline,
+                      _controller.usage.vocabularyLimit,
+                    ),
                   ),
                   KeyValueRow.value(
                     label: _l10n.settingsAudioUsage,
-                    value: _audioUsageLabel,
+                    value: _l10n.settingsAudioUsageValue(
+                      _controller.audioUsagePercent,
+                    ),
                   ),
                   KeyValueRow.submenu(
                     context,
                     label: _l10n.settingsManageSubscription,
-                    onTap: _openSubscriptionManagement,
+                    onTap: ExternalLinks.openSubscriptionManagement,
                   ),
                 ] else ...[
                   KeyValueRow.submenu(
@@ -284,9 +178,7 @@ class _SettingsViewState extends State<SettingsView> {
                 KeyValueRow.submenu(
                   context,
                   label: _l10n.settingsExportAll,
-                  onTap: (_isExportingAll || _boxRepository.boxes.isEmpty)
-                      ? null
-                      : _exportAllBoxes,
+                  onTap: _controller.canExport ? _exportAllBoxes : null,
                 ),
                 KeyValueRow.submenu(
                   context,
@@ -328,7 +220,7 @@ class _SettingsViewState extends State<SettingsView> {
                   onPressed: () => showLicensePage(
                     context: context,
                     applicationName: 'Vocabulaire',
-                    applicationVersion: _versionLabel,
+                    applicationVersion: _controller.versionLabel,
                   ),
                 ),
                 const SizedBox(width: AppSpacing.gapMedium),
@@ -339,14 +231,17 @@ class _SettingsViewState extends State<SettingsView> {
               ],
             ),
 
-            TextLinkButton(label: _l10n.settingsGithub, onPressed: _openGithub),
+            TextLinkButton(
+              label: _l10n.settingsGithub,
+              onPressed: ExternalLinks.openGithub,
+            ),
 
             const SizedBox(height: AppSpacing.gapMedium),
 
-            if (_versionLabel != null) ...[
+            if (_controller.versionLabel != null) ...[
               Center(
                 child: Text(
-                  "${_l10n.settingsVersion} ${_versionLabel!}",
+                  "${_l10n.settingsVersion} ${_controller.versionLabel}",
                   style: AppTypography.labelSans,
                 ),
               ),

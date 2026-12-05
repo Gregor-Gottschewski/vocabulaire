@@ -46,6 +46,25 @@ class GroupTransferService {
       .where((b) => b.id.isNotEmpty && b.groupId == groupId)
       .toList();
 
+  /// Moves group [groupId] online or back to local storage and returns its
+  /// id afterwards. Throws an [AppException] on failure.
+  Future<String> setOnline(String groupId, bool online) async {
+    try {
+      if (online) return await moveGroupOnline(groupId);
+      await moveGroupOffline(groupId);
+      return groupId;
+    } on AppException {
+      rethrow;
+    } catch (e) {
+      throw AppException(
+        online
+            ? AppError.moveGroupOnlineFailed
+            : AppError.moveGroupOfflineFailed,
+        details: e,
+      );
+    }
+  }
+
   /// Moves a local group online, together with all of its local boxes and
   /// their vocabularies. All-or-nothing: if any step fails (quota, network,
   /// permission), everything already written online for this group is

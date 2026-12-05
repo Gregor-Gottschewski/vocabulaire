@@ -1,3 +1,4 @@
+import 'package:uuid/uuid.dart';
 import 'package:vocabulaire/core/models/app_language.dart';
 import 'package:vocabulaire/core/models/group_type.dart';
 import 'package:vocabulaire/features/boxes/models/vocabulary_box.dart';
@@ -29,4 +30,25 @@ class BoxDraft {
       type = group.groupType,
       sourceLanguage = group.sourceLanguage,
       targetLanguage = group.targetLanguage;
+
+  bool get _isVocabulary => type == GroupType.vocabulary;
+
+  VocabularyBox toNewBox() => VocabularyBox(
+    id: const Uuid().v4(),
+    name: name,
+    description: description,
+    vocabularies: const [],
+    type: type.name,
+    sourceLanguage: _isVocabulary ? sourceLanguage : null,
+    targetLanguage: _isVocabulary ? targetLanguage : null,
+    groupId: groupId ?? '',
+  );
+
+  /// [box] with the editable details of this draft.
+  VocabularyBox applyTo(VocabularyBox box) => box.copyWith(
+    name: name,
+    description: description,
+    sourceLanguage: _isVocabulary ? sourceLanguage : null,
+    targetLanguage: _isVocabulary ? targetLanguage : null,
+  );
 }

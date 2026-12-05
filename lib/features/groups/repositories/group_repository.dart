@@ -1,3 +1,5 @@
+import 'package:vocabulaire/features/subscription/services/usage_service.dart';
+import 'package:vocabulaire/features/groups/models/group_draft.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:vocabulaire/features/boxes/models/vocabulary_box.dart';
@@ -61,6 +63,18 @@ class GroupRepository {
         );
       }
     }
+  }
+
+  /// Creates the group described by [draft]. Only Premium users can create
+  /// online groups.
+  Future<VocabularyGroup> createGroup(
+    GroupDraft draft, {
+    required bool saveOnline,
+  }) async {
+    final group = draft.toNewGroup();
+    final isPremium = UsageService.instance.listenable.value.isPremium;
+    await addGroups([group], online: isPremium && saveOnline);
+    return group;
   }
 
   /// Updates the name of group [groupId].

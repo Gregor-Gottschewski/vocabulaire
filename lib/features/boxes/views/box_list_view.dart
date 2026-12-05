@@ -1,4 +1,5 @@
-import 'package:vocabulaire/features/groups/services/group_transfer_service.dart';
+import 'package:vocabulaire/core/widgets/pop_when_gone.dart';
+import 'package:vocabulaire/features/boxes/controllers/box_list_controller.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vocabulaire/features/boxes/models/box_draft.dart';
@@ -12,12 +13,8 @@ import 'package:vocabulaire/core/widgets/app_bottom_sheet.dart';
 import 'package:vocabulaire/core/widgets/app_dialog.dart';
 import 'package:vocabulaire/features/boxes/widgets/box_tile.dart';
 
-import 'package:vocabulaire/features/boxes/repositories/box_repository.dart';
-import 'package:vocabulaire/features/groups/repositories/group_repository.dart';
 import 'package:vocabulaire/features/groups/models/group_draft.dart';
-import 'package:vocabulaire/features/import_export/services/box_import_service.dart';
 import 'package:vocabulaire/features/review/models/review_session.dart';
-import 'package:vocabulaire/features/review/models/reviewable_item.dart';
 import 'package:vocabulaire/features/boxes/models/vocabulary_box.dart';
 import 'package:vocabulaire/features/groups/models/vocabulary_group.dart';
 import 'package:vocabulaire/core/errors/app_exception.dart';
@@ -41,53 +38,18 @@ class BoxListView extends StatefulWidget {
 }
 
 class _BoxListViewState extends State<BoxListView> {
-  final BoxRepository _boxRepository = BoxRepository();
-  final GroupRepository _groupRepository = GroupRepository();
-  late String _groupId;
-  late ValueNotifier<List<MapEntry<String, VocabularyBox>>> _boxesNotifier;
-  late final ValueNotifier<List<MapEntry<String, VocabularyGroup>>>
-  _groupsNotifier;
+  late final BoxListController _controller;
   late AppLocalizations _l10n;
-  bool _isPopping = false;
-  bool _hasSeenGroup = false;
-  bool _followedReplacement = false;
-
-  /// Resolves the group to show.
-  VocabularyGroup? get _group {
-    _followReplacedGroup();
-    final current = _groupRepository.getGroup(_groupId);
-    if (current != null) {
-      _hasSeenGroup = true;
-      return current;
-    }
-    if (!_hasSeenGroup || _followedReplacement) {
-      return widget.group.copyWith(id: _groupId);
-    }
-    return null;
-  }
-
-  void _followReplacedGroup() {
-    final newId = GroupTransferService.instance.replacementIdFor(_groupId);
-    if (newId == null) return;
-    final oldNotifier = _boxesNotifier;
-    _groupId = newId;
-    _followedReplacement = true;
-    _boxesNotifier = _boxRepository.listenableForGroup(newId);
-    WidgetsBinding.instance.addPostFrameCallback((_) => oldNotifier.dispose());
-  }
 
   @override
   void initState() {
     super.initState();
-    _groupId = widget.group.id;
-    _boxesNotifier = _boxRepository.listenableForGroup(_groupId);
-    _groupsNotifier = _groupRepository.listenableForAll();
+    _controller = BoxListController(widget.group);
   }
 
   @override
   void dispose() {
-    _boxesNotifier.dispose();
-    _groupsNotifier.dispose();
+    _controller.dispose();
     super.dispose();
   }
 
@@ -98,14 +60,13 @@ class _BoxListViewState extends State<BoxListView> {
   }
 
   Future<void> _createBox() async {
-    final group = _group;
+    final group = _controller.group;
     if (group == null) return;
     final result = await Navigator.of(context, rootNavigator: true)
         .push<({VocabularyBox box, String key})>(
           AppPageRoute(
-            builder: (context) => CreateBoxDetailView(
-              draft: BoxDraft.fromGroup(group.copyWith(id: _groupId)),
-            ),
+            builder: (context) =>
+                CreateBoxDetailView(draft: BoxDraft.fromGroup(group)),
           ),
         );
     if (result == null || !mounted) return;
@@ -118,7 +79,7 @@ class _BoxListViewState extends State<BoxListView> {
   }
 
   void _editGroup() {
-    final group = _group;
+    final group = _controller.group;
     if (group == null) return;
     Navigator.of(context).push(
       AppPageRoute(
@@ -151,7 +112,7 @@ class _BoxListViewState extends State<BoxListView> {
   }
 
   void _exportGroup() async {
-    final boxes = _boxRepository.boxesForGroup(_groupId);
+    final boxes = _controller.boxes;
     if (boxes.isEmpty) return;
 
     final includeProgress = await context.confirmExportProgress();
@@ -166,49 +127,27 @@ class _BoxListViewState extends State<BoxListView> {
     );
   }
 
-  void _deleteGroup() {
-    final pageContext = context;
-    showAppDialog(
-      context: pageContext,
+  Future<void> _deleteGroup() async {
+    final confirmed = await showAppConfirm(
+      context: context,
       title: _l10n.groupDetailDeleteTitle,
       message: _l10n.groupDetailDeleteMessage,
-      actions: [
-        AppDialogAction(label: _l10n.commonCancel, onPressed: () {}),
-        AppDialogAction(
-          label: _l10n.boxDetailDelete,
-          destructive: true,
-          onPressed: () async {
-            await _groupRepository.deleteGroup(_groupId);
-          },
-        ),
-      ],
+      confirmLabel: _l10n.boxDetailDelete,
     );
+    if (confirmed) await _controller.deleteGroup();
   }
 
-  /// Handle box import action.
   Future<void> _importBox() async {
     try {
-      final List<PlatformFile> results = await FilePicker.pickFiles(
+      final files = await FilePicker.pickFiles(
         dialogTitle: _l10n.settingsImportBox,
         type: FileType.custom,
         allowedExtensions: ['vocab'],
       );
-
-      if (results.isEmpty) return;
-
-      final importedBoxes = <VocabularyBox>[];
-      for (final result in results) {
-        final path = result.path;
-        if (path == null) return;
-        final box = await BoxImportService.importBoxFromFile(path);
-        importedBoxes.add(box.copyWith(groupId: _groupId));
-      }
-
-      final online = !_groupRepository.isLocal(_groupId);
-      await _boxRepository.addBoxes(importedBoxes, online: online);
+      if (files.isEmpty) return;
+      await _controller.importBoxes(files.map((f) => f.path).nonNulls);
     } on AppException catch (e) {
-      if (!mounted) return;
-      await context.showAppError(e);
+      if (mounted) await context.showAppError(e);
     } catch (e) {
       if (!mounted) return;
       await context.showAppError(
@@ -217,53 +156,64 @@ class _BoxListViewState extends State<BoxListView> {
     }
   }
 
-  List<ReviewableItem> _overdueItems(VocabularyBox box) {
-    return ReviewSession.filterItems(
-      ReviewSession.reviewableItemsForBox(box),
-      onlyTimely: true,
-      method: LearningMethod.all,
-      dailyLimitEnabled: box.dailyLimitEnabled,
-      remainingNewCards: box.remainingNewCardsToday,
+  void _openBox(VocabularyBox box, String key) {
+    Navigator.of(context).push(
+      AppPageRoute(
+        builder: (_) => BoxDetailPage(box: box, boxKey: key),
+      ),
     );
   }
 
-  VoidCallback? _startSession(BuildContext context, VocabularyBox box) {
-    if (_overdueItems(box).isEmpty) return null;
+  void _startSession(VocabularyBox box) {
+    Navigator.of(context).push(
+      AppPageRoute(
+        builder: (_) => ReviewView(
+          boxKey: box.id,
+          onlyTimely: true,
+          learningMethod: LearningMethod.all,
+        ),
+      ),
+    );
+  }
 
-    return () {
-      Navigator.of(context).push(
-        AppPageRoute(
-          builder: (_) => ReviewView(
-            boxKey: box.id,
-            onlyTimely: true,
-            learningMethod: LearningMethod.all,
+  Widget _buildBoxTile(MapEntry<String, VocabularyBox> entry) {
+    final due = ReviewSession.dueItems(entry.value).length;
+    return BoxTile(
+      key: ValueKey(entry.key),
+      box: entry.value,
+      trailingElements: [
+        Text(
+          _l10n.overdueCardsCounter(due),
+          style: AppTypography.serifValue.copyWith(
+            color: context.colors.textSecondary,
           ),
         ),
-      );
-    };
+        TextLinkButton(
+          label: _l10n.boxDetailStart,
+          onPressed: due == 0 ? null : () => _startSession(entry.value),
+        ),
+      ],
+      onTap: () => _openBox(entry.value, entry.key),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return ValueListenableBuilder(
-      valueListenable: _groupsNotifier,
-      builder: (context, _, _) {
-        final group = _group;
+    return ListenableBuilder(
+      listenable: _controller,
+      builder: (context, _) {
+        final group = _controller.group;
         if (group == null) {
-          if (!_isPopping) {
-            _isPopping = true;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (!mounted) return;
-              Navigator.of(context).maybePop();
-            });
-          }
-          return AppScaffold(
-            backLabel: _l10n.tabGroups,
-            body: const SizedBox.shrink(),
+          return PopWhenGone(
+            child: AppScaffold(
+              backLabel: _l10n.tabGroups,
+              body: const SizedBox.shrink(),
+            ),
           );
         }
 
+        final entries = _controller.entries;
         return AppScaffold(
           bottomGap: false,
           backLabel: _l10n.tabGroups,
@@ -274,82 +224,45 @@ class _BoxListViewState extends State<BoxListView> {
             ),
             TextLinkButton(label: _l10n.addBox, onPressed: _createBox),
           ],
-          body: ValueListenableBuilder(
-            valueListenable: _boxesNotifier,
-            builder: (context, entries, _) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    group.name,
-                    style: AppTypography.headlineSerif.copyWith(
-                      color: colors.textPrimary,
-                    ),
-                    softWrap: false,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                group.name,
+                style: AppTypography.headlineSerif.copyWith(
+                  color: colors.textPrimary,
+                ),
+                softWrap: false,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: AppSpacing.sectionGap),
+              if (entries.isEmpty)
+                Text(
+                  _l10n.homeEmpty,
+                  style: AppTypography.bodySans.copyWith(
+                    color: colors.textSecondary,
                   ),
-                  const SizedBox(height: AppSpacing.sectionGap),
-                  if (entries.isEmpty)
-                    Text(
-                      _l10n.homeEmpty,
-                      style: AppTypography.bodySans.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    )
-                  else
-                    Expanded(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          border: Border(
-                            top: BorderSide(
-                              color: colors.borderStrong,
-                              width: AppSpacing.hairline,
-                            ),
-                          ),
-                        ),
-                        child: ListView.builder(
-                          itemCount: entries.length,
-                          itemBuilder: (context, index) {
-                            final entry = entries[index];
-                            return BoxTile(
-                              key: ValueKey(entry.key),
-                              box: entry.value,
-                              trailingElements: [
-                                Text(
-                                  _l10n.overdueCardsCounter(
-                                    _overdueItems(entry.value).length,
-                                  ),
-                                  style: AppTypography.serifValue.copyWith(
-                                    color: colors.textSecondary,
-                                  ),
-                                ),
-                                TextLinkButton(
-                                  label: _l10n.boxDetailStart,
-                                  onPressed: _startSession(
-                                    context,
-                                    entry.value,
-                                  ),
-                                ),
-                              ],
-                              onTap: () {
-                                Navigator.of(context).push(
-                                  AppPageRoute(
-                                    builder: (context) => BoxDetailPage(
-                                      box: entry.value,
-                                      boxKey: entry.key,
-                                    ),
-                                  ),
-                                );
-                              },
-                            );
-                          },
+                )
+              else
+                Expanded(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      border: Border(
+                        top: BorderSide(
+                          color: colors.borderStrong,
+                          width: AppSpacing.hairline,
                         ),
                       ),
                     ),
-                ],
-              );
-            },
+                    child: ListView.builder(
+                      itemCount: entries.length,
+                      itemBuilder: (context, index) =>
+                          _buildBoxTile(entries[index]),
+                    ),
+                  ),
+                ),
+            ],
           ),
         );
       },

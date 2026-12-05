@@ -1,3 +1,5 @@
+import 'package:vocabulaire/features/groups/repositories/group_repository.dart';
+import 'package:vocabulaire/features/boxes/models/box_draft.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -65,6 +67,17 @@ class BoxRepository {
   List<VocabularyBox> boxesForGroup(String groupId) =>
       boxes.where((b) => b.groupId == groupId).toList();
 
+  /// Number of boxes per group id.
+  static Map<String, int> countByGroup(
+    List<MapEntry<String, VocabularyBox>> boxes,
+  ) {
+    final counts = <String, int>{};
+    for (final entry in boxes) {
+      counts.update(entry.value.groupId, (n) => n + 1, ifAbsent: () => 1);
+    }
+    return counts;
+  }
+
   /// Adds new boxes, either as an online or local box.
   /// A box with the name '[box.name] copy' is created if a box with the same
   /// name already exists within the same group.
@@ -105,6 +118,24 @@ class BoxRepository {
       }
     }
     return;
+  }
+
+  /// Creates the box described by [draft], stored like its group.
+  Future<VocabularyBox> createBox(BoxDraft draft) async {
+    final box = draft.toNewBox();
+    final groupId = draft.groupId;
+    final online = groupId != null && !GroupRepository().isLocal(groupId);
+    await addBoxes([box], online: online);
+    return box;
+  }
+
+  /// Stores the details of [draft] in the box it was created from, if that
+  /// still exists.
+  void applyDraft(BoxDraft draft) {
+    final id = draft.id;
+    if (id == null) return;
+    final box = getBox(id);
+    if (box != null) updateBox(id, draft.applyTo(box));
   }
 
   /// Deletes box with [boxId] regardless of their backend.

@@ -1,3 +1,4 @@
+import 'package:vocabulaire/core/widgets/pop_when_gone.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vocabulaire/l10n/app_localizations.dart';
 import 'package:vocabulaire/features/boxes/repositories/box_repository.dart';
@@ -33,7 +34,6 @@ class _BoxDetailPageState extends State<BoxDetailPage> {
   late String _boxKey;
   late final ValueNotifier<List<MapEntry<String, VocabularyBox>>> _boxNotifier;
   late AppLocalizations _l10n;
-  bool _isPopping = false;
   bool _hasSeenBox = false;
 
   @override
@@ -83,14 +83,14 @@ class _BoxDetailPageState extends State<BoxDetailPage> {
         box,
         includeProgress: includeProgress == AppDialogActionResult.yes,
       ),
-      title: 'Export ${box.nameSanitized()}',
+      title: _l10n.exportBoxTitle(box.nameSanitized()),
       fileNameOverrides: ['${box.nameSanitized()}.vocab'],
     );
   }
 
   /// Deletes the current box.
   /// If the box contains vocabularies, a confirmation dialog is shown before deletion.
-  void _deleteBox() {
+  Future<void> _deleteBox() async {
     final box = _box;
     if (box == null) return;
 
@@ -100,23 +100,15 @@ class _BoxDetailPageState extends State<BoxDetailPage> {
       return;
     }
 
-    final pageContext = context;
-    showAppDialog(
-      context: pageContext,
+    final confirmed = await showAppConfirm(
+      context: context,
       title: _l10n.boxDetailDeleteTitle,
       message: _l10n.boxDetailDeleteMessage,
-      actions: [
-        AppDialogAction(label: _l10n.commonCancel, onPressed: () {}),
-        AppDialogAction(
-          label: _l10n.boxDetailDelete,
-          destructive: true,
-          onPressed: () {
-            Navigator.of(pageContext).pop();
-            _boxRepository.deleteBox(widget.boxKey);
-          },
-        ),
-      ],
+      confirmLabel: _l10n.boxDetailDelete,
     );
+    if (!confirmed || !mounted) return;
+    Navigator.of(context).pop();
+    _boxRepository.deleteBox(widget.boxKey);
   }
 
   /// Opens [CreateBoxDetailView].
@@ -168,20 +160,14 @@ class _BoxDetailPageState extends State<BoxDetailPage> {
       builder: (context, _, _) {
         final box = _box;
         if (box == null) {
-          if (!_isPopping) {
-            _isPopping = true;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (!mounted) return;
-              Navigator.of(context).maybePop();
-            });
-          }
-
-          return AppScaffold(
-            backLabel: _backLabel,
-            body: Text(
-              _l10n.boxDetailNotFound,
-              style: AppTypography.bodySans.copyWith(
-                color: context.colors.textSecondary,
+          return PopWhenGone(
+            child: AppScaffold(
+              backLabel: _backLabel,
+              body: Text(
+                _l10n.boxDetailNotFound,
+                style: AppTypography.bodySans.copyWith(
+                  color: context.colors.textSecondary,
+                ),
               ),
             ),
           );

@@ -108,33 +108,18 @@ class _GroupsListViewState extends State<GroupsListView> {
   }
 
   Future<void> _confirmAndDownloadGroup(String groupId) async {
-    bool confirmed = false;
-    await showAppDialog(
+    final confirmed = await showAppConfirm(
       context: context,
       title: _l10n.lockedGroupDownloadConfirmTitle,
       message: _l10n.lockedGroupDownloadConfirmMessage,
-      actions: [
-        AppDialogAction(label: _l10n.commonCancel, onPressed: () {}),
-        AppDialogAction(
-          label: _l10n.lockedGroupDownload,
-          destructive: true,
-          onPressed: () => confirmed = true,
-        ),
-      ],
+      confirmLabel: _l10n.lockedGroupDownload,
     );
     if (!confirmed || !mounted) return;
 
     try {
-      await GroupTransferService.instance.moveGroupOffline(groupId);
+      await GroupTransferService.instance.setOnline(groupId, false);
     } on AppException catch (e) {
       if (mounted) await context.showAppError(e);
-      return;
-    } catch (_) {
-      if (mounted) {
-        await context.showAppError(
-          AppException(AppError.moveGroupOfflineFailed),
-        );
-      }
       return;
     }
     if (!mounted) return;
@@ -163,16 +148,13 @@ class _GroupsListViewState extends State<GroupsListView> {
       actions: [TextLinkButton(label: _l10n.addGroup, onPressed: _createGroup)],
       body: ValueListenableBuilder(
         valueListenable: _groupsNotifier,
-        builder: (context, groupEntries, _) {
-          groupEntries.sort((a, b) => a.value.name.compareTo(b.value.name));
+        builder: (context, unsorted, _) {
+          final groupEntries = [...unsorted]
+            ..sort((a, b) => a.value.name.compareTo(b.value.name));
           return ValueListenableBuilder(
             valueListenable: _boxesNotifier,
             builder: (context, boxEntries, _) {
-              final boxCounts = <String, int>{};
-              for (final entry in boxEntries) {
-                boxCounts[entry.value.groupId] =
-                    (boxCounts[entry.value.groupId] ?? 0) + 1;
-              }
+              final boxCounts = BoxRepository.countByGroup(boxEntries);
 
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

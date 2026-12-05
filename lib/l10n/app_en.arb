@@ -167,6 +167,12 @@
   "groupDetailActionsSheetTitle": "Edit this group.",
   "editAction": "Edit",
   "export": "Export",
+  "exportBoxTitle": "Export {name}",
+  "@exportBoxTitle": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
   "exportProgressDialogTitle": "Export learning progress?",
   "exportProgressDialogMessage": "Do you also want to save your learning progress?",
   "groupDetailImportAction": "Import",
@@ -220,6 +226,7 @@
   "registerTitle": "You're new here?",
   "loginEmailLabel": "Email",
   "loginPasswordLabel": "Password",
+  "loginRepeatPasswordLabel": "Repeat password",
   "loginSubmitButton": "Sign in",
   "registerSubmitButton": "Create account",
   "loginSwitchToRegister": "No account yet? Sign up",
