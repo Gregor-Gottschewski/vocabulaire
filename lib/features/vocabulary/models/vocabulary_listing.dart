@@ -17,10 +17,15 @@ List<BoxVocabulary> listVocabularies(
         for (final vocabulary in entry.value.vocabularies)
           (boxKey: entry.key, box: entry.value, vocabulary: vocabulary),
     ]..sort(
-      (a, b) => a.vocabulary.word.toLowerCase().compareTo(
-        b.vocabulary.word.toLowerCase(),
-      ),
+      (a, b) =>
+          _sortKey(a.vocabulary.word).compareTo(_sortKey(b.vocabulary.word)),
     );
+
+final _specialCharacters = RegExp(r'[()\[\]{}!?"]');
+
+/// The [word] as used for sorting: lowercase and without special characters.
+String _sortKey(String word) =>
+    word.toLowerCase().replaceAll(_specialCharacters, '').trim();
 
 /// The [items] whose word or meaning contains [query], ignoring case.
 List<BoxVocabulary> searchVocabularies(
