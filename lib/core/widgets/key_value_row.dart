@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:vocabulaire/core/widgets/section_title.dart';
 
 import 'package:vocabulaire/core/theme/app_spacing.dart';

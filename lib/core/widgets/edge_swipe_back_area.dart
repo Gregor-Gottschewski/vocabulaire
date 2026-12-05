@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const double _edgeWidth = 24.0;
 const double _distanceThreshold = 80.0;

@@ -1,11 +1,9 @@
-import {FieldValue, getFirestore} from "firebase-admin/firestore";
+import {DocumentReference, FieldValue, getFirestore} from "firebase-admin/firestore";
 import {onDocumentCreated, onDocumentDeleted} from "firebase-functions/v2/firestore";
 import {onObjectDeleted, onObjectFinalized, StorageEvent} from "firebase-functions/v2/storage";
 import {consumeReservation, releaseReservation} from "./audioReservations";
 import {AUDIO_PATH_PATTERN} from "./storagePaths";
 import {userExists} from "./userGuard";
-import {firestore} from "firebase-admin";
-import DocumentReference = firestore.DocumentReference;
 
 export const REGION = "europe-west1";
 export const GROUP_PATH = "users/{uid}/groups/{groupId}";

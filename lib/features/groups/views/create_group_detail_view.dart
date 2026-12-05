@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 import 'package:vocabulaire/features/groups/controllers/group_controller.dart';
 import 'package:vocabulaire/features/groups/controllers/group_draft.dart';

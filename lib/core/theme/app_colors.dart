@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Warm, typewriter-minimalist color palette. Values are converted from the
 /// oklch() colors defined in new-design.html (Dart has no native oklch()

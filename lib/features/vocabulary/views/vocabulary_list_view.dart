@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:vocabulaire/l10n/app_localizations.dart';
 import 'package:vocabulaire/features/vocabulary/views/edit_vocabulary_view.dart';
 import 'package:vocabulaire/features/boxes/controllers/box_controller.dart';

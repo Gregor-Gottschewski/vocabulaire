@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:vocabulaire/features/vocabulary/models/vocabulary.dart';
 import 'package:vocabulaire/core/widgets/app_scaffold.dart';
 import 'package:vocabulaire/features/boxes/widgets/box_tile.dart';
