@@ -109,7 +109,10 @@ class BoxSyncService {
 
   /// Reads the boxes of group [groupId] from the server.
   Future<List<VocabularyBox>> fetchBoxes(String groupId) async {
-    final snapshot = await _boxesCollection(_userUid(), groupId)
+    final uid = _userUid();
+    // The security rules only allow listing boxes filtered by their owner.
+    final snapshot = await _boxesCollection(uid, groupId)
+        .where('ownerUid', isEqualTo: uid)
         .where('deleted', isEqualTo: false)
         .get(const GetOptions(source: Source.server));
     return snapshot.docs
