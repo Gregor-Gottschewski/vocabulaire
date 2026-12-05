@@ -173,6 +173,16 @@ service cloud.firestore {
                     && request.resource.data.keys().hasOnly(groupUpdateFields())
                     && groupFieldsValid(request.resource.data);
 
+      // Any owner may mark a group as deleted, e.g. after downloading it
+      // without Premium. Nothing else may change.
+      allow update: if request.auth != null && request.auth.uid == userId
+                    && resource.data.deleted == false
+                    && request.resource.data.deleted == true
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['deleted', 'deletedAt', 'updatedAt'])
+                    && request.resource.data.deletedAt == request.time
+                    && request.resource.data.updatedAt == request.time;
+
       allow create: if request.auth != null && request.auth.uid == userId
                     && isPremiumUser(database, userId)
                     && request.resource.data.ownerUid == userId
