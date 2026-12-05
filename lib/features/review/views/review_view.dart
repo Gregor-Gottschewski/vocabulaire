@@ -2,30 +2,21 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:audioplayers/audioplayers.dart';
-import 'package:auto_size_text/auto_size_text.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:vocabulaire/features/boxes/controllers/box_controller.dart';
-import 'package:vocabulaire/features/settings/controllers/settings_controller.dart';
-import 'package:vocabulaire/l10n/app_localizations.dart';
 import 'package:fsrs/fsrs.dart' hide State;
-import 'package:vocabulaire/features/review/controllers/review_controller.dart';
-import 'package:vocabulaire/core/models/group_type.dart';
-import 'package:vocabulaire/features/review/models/review_session.dart';
-import 'package:vocabulaire/features/review/models/reviewable_item.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:vocabulaire/core/errors/app_exception.dart';
 import 'package:vocabulaire/core/errors/app_exception_ui.dart';
-import 'package:vocabulaire/core/services/app_paths.dart';
-import 'package:vocabulaire/features/review/views/review_summary_view.dart';
-import 'package:vocabulaire/core/widgets/primary_action_button.dart';
-
-import 'package:vocabulaire/features/vocabulary/services/vocabulary_audio_service.dart';
-import 'package:vocabulaire/features/vocabulary/services/tts_service.dart';
 import 'package:vocabulaire/core/theme/app_page_route.dart';
 import 'package:vocabulaire/core/theme/app_spacing.dart';
-import 'package:vocabulaire/core/theme/app_typography.dart';
-import 'package:vocabulaire/core/theme/theme_context_ext.dart';
 import 'package:vocabulaire/core/widgets/app_scaffold.dart';
 import 'package:vocabulaire/core/widgets/text_link_button.dart';
+import 'package:vocabulaire/features/review/controllers/review_controller.dart';
+import 'package:vocabulaire/features/review/models/review_session.dart';
+import 'package:vocabulaire/features/review/views/review_summary_view.dart';
+import 'package:vocabulaire/features/review/widgets/rating_section.dart';
+import 'package:vocabulaire/features/review/widgets/review_card.dart';
+import 'package:vocabulaire/features/review/widgets/review_header.dart';
+import 'package:vocabulaire/l10n/app_localizations.dart';
 
 class ReviewView extends StatefulWidget {
   final String boxKey;
@@ -51,26 +42,10 @@ class _ReviewViewState extends State<ReviewView>
   late final AnimationController _flipController;
   late final StreamSubscription<void> _audioPlayerCompletedSubscription;
   late final AppLifecycleListener _lifecycleListener;
-  final _settingsController = SettingsController();
   final _player = AudioPlayer();
   late AppLocalizations _l10n;
   bool _flipped = false;
   bool _wasFinished = false;
-  bool _generatingAudio = false;
-
-  /// The shown card. The last one stays visible while the summary opens.
-  ReviewableItem? get _shown =>
-      _reviewController.current ?? _reviewController.cards.lastOrNull;
-
-  ReviewableItem get _current => _shown!;
-
-  bool get _isVocabulary => _current is VocabularyItem;
-
-  bool get _hasRecording =>
-      _isVocabulary && AppPaths.audioFile(_current.id).existsSync();
-
-  bool get _ttsGenerationAllowed =>
-      _current.backText.length <= TtsService.maxChars;
 
   @override
   void initState() {
@@ -165,11 +140,9 @@ class _ReviewViewState extends State<ReviewView>
     _reviewController.loadNext();
   }
 
-  bool get _cardAnimationsEnabled => _settingsController.getCardAnimations();
-
   void _reveal() {
     setState(() => _flipped = true);
-    if (_cardAnimationsEnabled) {
+    if (_reviewController.cardAnimationsEnabled) {
       _flipController.forward();
     } else {
       _flipController.value = 1;
@@ -179,7 +152,6 @@ class _ReviewViewState extends State<ReviewView>
   void _resetView() {
     _flipped = false;
     _flipController.value = 0;
-    _generatingAudio = false;
   }
 
   /// Resets the card unless it is the last one, which stays as it is while the
@@ -190,14 +162,15 @@ class _ReviewViewState extends State<ReviewView>
     }
   }
 
-  void _playAudio() async {
-    if (_current case VocabularyItem(:final vocabulary)) {
-      await _player.play(
-        DeviceFileSource(AppPaths.audioFilePath(vocabulary.id)),
-      );
-      if (mounted) setState(() {});
-    }
+  Future<void> _playAudio() async {
+    final path = _reviewController.recordingPath;
+    if (path == null) return;
+    await _player.play(DeviceFileSource(path));
+    if (mounted) setState(() {});
   }
+
+  VoidCallback? get _onPlay =>
+      _player.state != PlayerState.playing ? _playAudio : null;
 
   void _rate(Rating rating) {
     _resetViewForNext();
@@ -218,51 +191,11 @@ class _ReviewViewState extends State<ReviewView>
   }
 
   Future<void> _generateAudio() async {
-    if (_generatingAudio) return;
-
-    final text = _current.backText.trim();
-    if (text.length > TtsService.maxChars) return;
-
-    final box = BoxController().getBox(widget.boxKey);
-    if (box == null) return;
-
-    final language = box.targetAppLanguage;
-    if (language == null) return;
-
-    final vocabularyId = _current.id;
-    setState(() => _generatingAudio = true);
-
     try {
-      final audio = VocabularyAudioService.instance;
-      await audio.synthesize(
-        text: text,
-        languageCode: language.code,
-        vocabularyId: vocabularyId,
-        destination: audio.file(vocabularyId),
-      );
-      if (!BoxController().isLocal(widget.boxKey)) {
-        audio.enqueueUpload(box.groupId, widget.boxKey, vocabularyId);
-      }
+      await _reviewController.generateAudio();
     } on AppException catch (e) {
-      if (!mounted) return;
-      await context.showAppError(e);
-    } finally {
-      if (mounted) setState(() => _generatingAudio = false);
+      if (mounted) await context.showAppError(e);
     }
-  }
-
-  Widget _translateOffsetLeft(Widget child) {
-    return Transform.translate(
-      offset: const Offset(-AppSpacing.gapMedium, 0),
-      child: child,
-    );
-  }
-
-  Widget _translateOffsetRight(Widget child) {
-    return Transform.translate(
-      offset: const Offset(AppSpacing.gapMedium, 0),
-      child: child,
-    );
   }
 
   /// Card shows only a play button instead of the question text.
@@ -280,209 +213,28 @@ class _ReviewViewState extends State<ReviewView>
   Widget _buildListenerButton() {
     if (_showListeningOnly) return _listenerPlaceholder;
 
-    if (widget.reversed ? _hasRecording : _flipped && _hasRecording) {
-      return _translateOffsetLeft(
-        TextLinkButton(
-          label: _l10n.reviewPlay,
-          onPressed: _player.state != PlayerState.playing ? _playAudio : null,
-        ),
+    final answerVisible = widget.reversed || _flipped;
+    final TextLinkButton button;
+    if (answerVisible && _reviewController.recordingPath != null) {
+      button = TextLinkButton(label: _l10n.reviewPlay, onPressed: _onPlay);
+    } else if (answerVisible && _reviewController.canGenerateAudio) {
+      button = TextLinkButton(
+        label: _l10n.editVocabGenerateAudio,
+        onPressed: _reviewController.isGeneratingAudio ? null : _generateAudio,
       );
+    } else {
+      return _listenerPlaceholder;
     }
-
-    if (_isVocabulary &&
-        (widget.reversed || _flipped) &&
-        _ttsGenerationAllowed) {
-      return _translateOffsetLeft(
-        TextLinkButton(
-          label: _l10n.editVocabGenerateAudio,
-          onPressed: _generatingAudio ? null : _generateAudio,
-        ),
-      );
-    }
-
-    return _listenerPlaceholder;
-  }
-
-  Widget _buildHeader(int index, int indexDisplay, int total) {
-    final colors = context.colors;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: _ProgressBar(value: total == 0 ? 0.0 : index / total),
-            ),
-            const SizedBox(width: AppSpacing.gapMedium),
-            Text(
-              _l10n.reviewCard(indexDisplay, total),
-              style: AppTypography.captionSans.copyWith(
-                color: colors.textSecondary,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.gapSmall),
-        _buildListenerButton(),
-      ],
-    );
-  }
-
-  Widget _buildCard(ReviewableItem current, bool isVocabularyBox) {
-    final colors = context.colors;
-    final showBackLabel = isVocabularyBox
-        ? _l10n.reviewShowTranslation
-        : _l10n.reviewShowBack;
-    final example = current is VocabularyItem ? current.vocabulary.example : '';
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(
-          width: double.infinity,
-          child: _showListeningOnly
-              ? Center(
-                  child: PrimaryActionButton(
-                    label: _l10n.reviewPlayToListen,
-                    onPressed: _player.state != PlayerState.playing
-                        ? _playAudio
-                        : null,
-                    fillWidth: false,
-                  ),
-                )
-              : AutoSizeText(
-                  widget.reversed ? current.backText : current.frontText,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.headlineSerif.copyWith(
-                    color: colors.textPrimary,
-                  ),
-                ),
-        ),
-        if (!_flipped) ...[
-          const SizedBox(height: AppSpacing.sectionGap),
-          TextLinkButton(label: showBackLabel, onPressed: _reveal),
-        ],
-        SizeTransition(
-          sizeFactor: CurvedAnimation(
-            parent: _flipController,
-            curve: Curves.easeOut,
-          ),
-          alignment: Alignment.topCenter,
-          child: FadeTransition(
-            opacity: _flipController,
-            child: Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.sectionGap),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 48,
-                    height: AppSpacing.hairline,
-                    color: colors.borderStrong,
-                  ),
-                  const SizedBox(height: AppSpacing.sectionGap),
-                  SizedBox(
-                    width: double.infinity,
-                    child: AutoSizeText(
-                      widget.reversed ? current.frontText : current.backText,
-                      textAlign: TextAlign.center,
-                      style: AppTypography.headlineSerif.copyWith(
-                        fontSize: 22,
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                  ),
-                  if (example.isNotEmpty) ...[
-                    const SizedBox(height: AppSpacing.gapMedium),
-                    Text(
-                      _l10n.reviewExample(example),
-                      textAlign: TextAlign.center,
-                      style: AppTypography.labelSans.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildRatingSection() {
-    final colors = context.colors;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            _translateOffsetLeft(
-              TextLinkButton(
-                label: _l10n.reviewRevert,
-                onPressed: _reviewController.canRevert ? _revert : null,
-              ),
-            ),
-            const Spacer(),
-            _translateOffsetRight(
-              TextLinkButton(label: _l10n.reviewSkip, onPressed: _skip),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.gapMedium),
-        Row(
-          children: [
-            Expanded(
-              child: _RatingButton(
-                label: _l10n.reviewAgain,
-                color: colors.ratingAgain,
-                textColor: colors.background,
-                onPressed: () => _rate(Rating.again),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.gapSmall),
-            Expanded(
-              child: _RatingButton(
-                label: _l10n.reviewHard,
-                color: colors.ratingHard,
-                textColor: colors.background,
-                onPressed: () => _rate(Rating.hard),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.gapSmall),
-            Expanded(
-              child: _RatingButton(
-                label: _l10n.reviewGood,
-                color: colors.ratingGood,
-                textColor: colors.background,
-                onPressed: () => _rate(Rating.good),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.gapSmall),
-            Expanded(
-              child: _RatingButton(
-                label: _l10n.reviewEasy,
-                color: colors.ratingEasy,
-                textColor: colors.background,
-                onPressed: () => _rate(Rating.easy),
-              ),
-            ),
-          ],
-        ),
-      ],
+    return Transform.translate(
+      offset: const Offset(-AppSpacing.gapMedium, 0),
+      child: button,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final total = _reviewController.length;
-    final indexDisplay = total == 0 ? 0 : (_reviewController.index + 1);
-    final isVocabularyBox =
-        _reviewController.box?.groupType == GroupType.vocabulary;
-
-    if (_shown == null) {
+    final item = _reviewController.displayItem;
+    if (item == null) {
       return AppScaffold(backLabel: _l10n.back, body: const SizedBox.shrink());
     }
 
@@ -490,80 +242,34 @@ class _ReviewViewState extends State<ReviewView>
       backLabel: _l10n.back,
       body: Column(
         children: [
-          _buildHeader(_reviewController.index, indexDisplay, total),
+          ReviewHeader(
+            index: _reviewController.index,
+            total: _reviewController.length,
+            action: _buildListenerButton(),
+          ),
           Expanded(
             child: Center(
               child: SingleChildScrollView(
-                child: _buildCard(_current, isVocabularyBox),
+                child: ReviewCard(
+                  item: item,
+                  isVocabularyBox: _reviewController.isVocabularyBox,
+                  reversed: widget.reversed,
+                  flipped: _flipped,
+                  listeningOnly: _showListeningOnly,
+                  flipAnimation: _flipController,
+                  onReveal: _reveal,
+                  onPlay: _onPlay,
+                ),
               ),
             ),
           ),
           const SizedBox(height: AppSpacing.sectionGap),
-          _buildRatingSection(),
-        ],
-      ),
-    );
-  }
-}
-
-class _ProgressBar extends StatelessWidget {
-  final double value;
-
-  const _ProgressBar({required this.value});
-
-  static const double _height = 3.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Container(
-      height: _height,
-      color: colors.borderSubtle,
-      alignment: Alignment.centerLeft,
-      child: FractionallySizedBox(
-        alignment: Alignment.centerLeft,
-        widthFactor: value.clamp(0.0, 1.0),
-        child: Container(height: _height, color: colors.highlight),
-      ),
-    );
-  }
-}
-
-class _RatingButton extends StatelessWidget {
-  final String label;
-  final Color color;
-  final Color textColor;
-  final VoidCallback onPressed;
-
-  const _RatingButton({
-    required this.label,
-    required this.color,
-    required this.textColor,
-    required this.onPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      type: MaterialType.transparency,
-      child: GestureDetector(
-        onTap: onPressed,
-        behavior: HitTestBehavior.opaque,
-        child: Container(
-          color: color,
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.gapLarge),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.bodySans.copyWith(
-              fontWeight: FontWeight.w600,
-              color: textColor,
-            ),
+          RatingSection(
+            onRate: _rate,
+            onSkip: _skip,
+            onRevert: _reviewController.canRevert ? _revert : null,
           ),
-        ),
+        ],
       ),
     );
   }

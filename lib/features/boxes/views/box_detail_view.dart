@@ -6,6 +6,7 @@ import 'package:vocabulaire/core/models/group_type.dart';
 import 'package:vocabulaire/features/review/views/review_view.dart';
 
 import 'package:vocabulaire/features/review/models/review_session.dart';
+import 'package:vocabulaire/features/review/widgets/learning_method_label.dart';
 import 'package:vocabulaire/features/boxes/models/vocabulary_box.dart';
 import 'package:vocabulaire/core/theme/app_page_route.dart';
 import 'package:vocabulaire/core/theme/app_spacing.dart';

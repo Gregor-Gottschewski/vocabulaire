@@ -136,21 +136,36 @@ class BoxController {
     }
   }
 
-  /// Increments the box's new-cards-reviewed-today counter and stamps
+  /// Resets the new-cards counter of box [boxId] if it belongs to a previous
+  /// day. Returns the current box.
+  VocabularyBox? resetDailyLimitIfStale(String boxId) {
+    final box = getBox(boxId);
+    if (box == null) return null;
+    if (box.newCardsReviewedToday == 0 || !box.isDailyLimitStale) return box;
+
+    final reset = box.copyWith(newCardsReviewedToday: 0);
+    updateBox(boxId, reset);
+    return reset;
+  }
+
+  /// Counts a new card as reviewed today, and stamps
   /// [VocabularyBox.lastNewVocabularyReview] on the 0 -> 1 transition.
-  void incrementNewCardsReviewedToday(String boxId, VocabularyBox current) {
-    final wasZero = current.newCardsReviewedToday == 0;
+  void recordNewCardReviewed(String boxId) {
+    final box = getBox(boxId);
+    if (box == null) return;
+
+    final wasZero = box.newCardsReviewedToday == 0;
     if (_isLocal(boxId)) {
       _localBox.put(
         boxId,
-        current.copyWith(
-          newCardsReviewedToday: current.newCardsReviewedToday + 1,
+        box.copyWith(
+          newCardsReviewedToday: box.newCardsReviewedToday + 1,
           dailyLimitResetDate: wasZero ? DateTime.now() : null,
         ),
       );
     } else {
       _boxSync.incrementNewCardsReviewedToday(
-        current.groupId,
+        box.groupId,
         boxId,
         resetToday: wasZero,
       );

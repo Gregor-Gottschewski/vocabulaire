@@ -19,6 +19,10 @@ sealed class ReviewableItem {
 
   /// The [Vocabulary] this item belongs to (itself, for [VocabularyItem]).
   Vocabulary get parentVocabulary;
+
+  /// A copy of this item with new review data, also contained in its
+  /// [parentVocabulary].
+  ReviewableItem withCardData(Map<String, dynamic> cardData);
 }
 
 class VocabularyItem extends ReviewableItem {
@@ -40,6 +44,10 @@ class VocabularyItem extends ReviewableItem {
 
   @override
   Vocabulary get parentVocabulary => vocabulary;
+
+  @override
+  VocabularyItem withCardData(Map<String, dynamic> cardData) =>
+      VocabularyItem(vocabulary.copyWith(cardData: cardData));
 }
 
 class ConjugationItem extends ReviewableItem {
@@ -62,4 +70,16 @@ class ConjugationItem extends ReviewableItem {
 
   @override
   Vocabulary get parentVocabulary => parent;
+
+  @override
+  ConjugationItem withCardData(Map<String, dynamic> cardData) {
+    final updated = conjugation.copyWith(cardData: cardData);
+    final conjugations = parent.conjugations
+        .map((c) => c.id == updated.id ? updated : c)
+        .toList();
+    return ConjugationItem(
+      parent.copyWith(conjugations: conjugations),
+      updated,
+    );
+  }
 }
