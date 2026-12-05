@@ -18,6 +18,7 @@ import 'package:vocabulaire/core/services/app_paths.dart';
 import 'package:vocabulaire/features/review/views/review_summary_view.dart';
 import 'package:vocabulaire/core/widgets/primary_action_button.dart';
 
+import 'package:vocabulaire/features/vocabulary/services/audio_upload_queue_service.dart';
 import 'package:vocabulaire/features/vocabulary/services/tts_service.dart';
 import 'package:vocabulaire/core/theme/app_page_route.dart';
 import 'package:vocabulaire/core/theme/app_spacing.dart';
@@ -57,7 +58,11 @@ class _ReviewViewState extends State<ReviewView>
   bool _wasFinished = false;
   bool _generatingAudio = false;
 
-  ReviewableItem get _current => _reviewController.current!;
+  /// The shown card. The last one stays visible while the summary opens.
+  ReviewableItem? get _shown =>
+      _reviewController.current ?? _reviewController.cards.lastOrNull;
+
+  ReviewableItem get _current => _shown!;
 
   bool get _isVocabulary => _current is VocabularyItem;
 
@@ -83,7 +88,7 @@ class _ReviewViewState extends State<ReviewView>
       duration: const Duration(milliseconds: 280),
     );
     _audioPlayerCompletedSubscription = _player.onPlayerComplete.listen((_) {
-      setState(() {});
+      if (mounted) setState(() {});
     });
     // A held back rating would be lost if the app gets terminated.
     _lifecycleListener = AppLifecycleListener(
@@ -190,7 +195,7 @@ class _ReviewViewState extends State<ReviewView>
       await _player.play(
         DeviceFileSource(AppPaths.audioFilePath(vocabulary.id)),
       );
-      setState(() {});
+      if (mounted) setState(() {});
     }
   }
 
@@ -224,20 +229,28 @@ class _ReviewViewState extends State<ReviewView>
     final language = box.targetAppLanguage;
     if (language == null) return;
 
+    final vocabularyId = _current.id;
     setState(() => _generatingAudio = true);
 
     try {
       await TtsService.instance.synthesizeAndSave(
         text: text,
-        cardId: _current.id,
+        cardId: vocabularyId,
         languageId: language.code,
-        destination: AppPaths.audioFile(_current.id),
+        destination: AppPaths.audioFile(vocabularyId),
       );
+      if (!BoxController().isLocal(widget.boxKey)) {
+        AudioUploadQueueService.instance.enqueue(
+          box.groupId,
+          widget.boxKey,
+          vocabularyId,
+        );
+      }
     } on AppException catch (e) {
       if (!mounted) return;
       await context.showAppError(e);
     } finally {
-      setState(() => _generatingAudio = false);
+      if (mounted) setState(() => _generatingAudio = false);
     }
   }
 
@@ -471,6 +484,10 @@ class _ReviewViewState extends State<ReviewView>
     final indexDisplay = total == 0 ? 0 : (_reviewController.index + 1);
     final isVocabularyBox =
         _reviewController.box?.groupType == GroupType.vocabulary;
+
+    if (_shown == null) {
+      return AppScaffold(backLabel: _l10n.back, body: const SizedBox.shrink());
+    }
 
     return AppScaffold(
       backLabel: _l10n.back,

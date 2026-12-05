@@ -93,6 +93,17 @@ class VocabularySyncService {
     }
   }
 
+  /// Reads the vocabularies of box [boxId] from the server.
+  Future<List<Vocabulary>> fetchVocabularies(
+    String groupId,
+    String boxId,
+  ) async {
+    final snapshot = await _collection(_requireUid(), groupId, boxId)
+        .where('deleted', isEqualTo: false)
+        .get(const GetOptions(source: Source.server));
+    return snapshot.docs.map(Vocabulary.fromFirestore).toList();
+  }
+
   Future<void> addVocabulary(
     String groupId,
     String boxId,

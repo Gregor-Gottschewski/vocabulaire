@@ -270,6 +270,7 @@ class _EditVocabularyViewState extends State<EditVocabularyView> {
     }
 
     setState(() => _isSaving = true);
+    if (_recording) await _stopRecording();
 
     _vocab.word = front;
     _vocab.meaning = back;
@@ -292,6 +293,7 @@ class _EditVocabularyViewState extends State<EditVocabularyView> {
           widget.box.vocabularies;
       if (currentVocabularies.any((e) => e.word == front)) {
         var shouldAdd = false;
+        if (!mounted) return false;
         await showAppDialog(
           context: context,
           title: _l10n.editVocabExists,
@@ -426,8 +428,17 @@ class _EditVocabularyViewState extends State<EditVocabularyView> {
     if (newBox == null) return;
     if (newBox.id == widget.boxKey) return;
 
-    _boxController.addVocabularyToBox(newBox.id, _vocab);
-    _boxController.removeVocabularyFromBox(widget.boxKey, _vocab.id);
+    try {
+      await _boxController.moveVocabulary(widget.boxKey, newBox.id, _vocab);
+    } catch (e) {
+      if (!mounted) return;
+      await context.showAppError(
+        e is AppException
+            ? e
+            : AppException(AppError.addVocabularyFailed, details: e),
+      );
+      return;
+    }
 
     if (!mounted) return;
     Navigator.pop(context);

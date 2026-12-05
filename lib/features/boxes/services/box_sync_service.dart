@@ -107,6 +107,18 @@ class BoxSyncService {
     _subscription = null;
   }
 
+  /// Reads the boxes of group [groupId] from the server.
+  Future<List<VocabularyBox>> fetchBoxes(String groupId) async {
+    final snapshot = await _boxesCollection(_userUid(), groupId)
+        .where('deleted', isEqualTo: false)
+        .get(const GetOptions(source: Source.server));
+    return snapshot.docs
+        .map(
+          (doc) => VocabularyBox.fromFirestore(doc).copyWith(groupId: groupId),
+        )
+        .toList();
+  }
+
   /// Reserves [count] vocabulary uploads against the server-side daily and
   /// total quota, before the vocabulary/vocabularies are written.
   Future<void> reserveVocabularyQuota(int count) async {

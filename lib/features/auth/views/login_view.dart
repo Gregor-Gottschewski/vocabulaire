@@ -109,7 +109,7 @@ class _LoginViewState extends State<LoginView> {
       if (e.error == AppError.authWrongPassword) {
         _passwordController.text = "";
       }
-      if (e.error == AppError.authEmailAlreadyInUse) {
+      if (e.error == AppError.authEmailAlreadyInUse && mounted) {
         setState(() => _isRegisterMode = false);
       }
     } finally {

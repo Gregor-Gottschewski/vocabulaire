@@ -118,6 +118,10 @@ class BoxController {
 
     if (_isLocal(boxId)) {
       _localBox.delete(boxId);
+      for (final vocabulary in box.vocabularies) {
+        final audio = AppPaths.audioFile(vocabulary.id);
+        if (audio.existsSync()) audio.delete();
+      }
     } else {
       _boxSync.softDeleteBox(box.groupId, boxId);
     }
@@ -216,14 +220,41 @@ class BoxController {
     if (_isLocal(boxId)) {
       final vocabularies = List<Vocabulary>.from(box.vocabularies)
         ..add(vocabulary);
-      _localBox.put(boxId, box.copyWith(vocabularies: vocabularies));
+      await _localBox.put(boxId, box.copyWith(vocabularies: vocabularies));
     } else {
       await _boxSync.reserveVocabularyQuota(1);
       await _vocabSync.addVocabulary(box.groupId, boxId, vocabulary);
     }
   }
 
-  void removeVocabularyFromBox(String boxId, String id) {
+  /// Moves [vocabulary] from box [fromBoxId] to box [toBoxId], keeping its
+  /// audio. The vocabulary stays in the source box if adding it fails.
+  Future<void> moveVocabulary(
+    String fromBoxId,
+    String toBoxId,
+    Vocabulary vocabulary,
+  ) async {
+    final target = getBox(toBoxId);
+    if (target == null) throw StateError('Box with id $toBoxId not found');
+    final online = !_isLocal(toBoxId);
+
+    // The recording has to be uploaded again for the new box.
+    await addVocabularyToBox(
+      toBoxId,
+      online ? vocabulary.copyWith(audioSynced: false) : vocabulary,
+    );
+    removeVocabularyFromBox(fromBoxId, vocabulary.id, keepAudio: true);
+
+    if (online && AppPaths.audioFile(vocabulary.id).existsSync()) {
+      _audioUploadQueue.enqueue(target.groupId, toBoxId, vocabulary.id);
+    }
+  }
+
+  void removeVocabularyFromBox(
+    String boxId,
+    String id, {
+    bool keepAudio = false,
+  }) {
     final box = getBox(boxId);
     if (box == null) throw StateError('Box with id $boxId not found');
 
@@ -239,7 +270,7 @@ class BoxController {
     }
 
     final audio = AppPaths.audioFile(id);
-    if (audio.existsSync()) {
+    if (!keepAudio && audio.existsSync()) {
       audio.delete();
     }
   }

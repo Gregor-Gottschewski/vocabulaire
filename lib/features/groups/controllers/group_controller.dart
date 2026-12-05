@@ -104,6 +104,10 @@ class GroupController {
     if (_isLocal(groupId)) {
       for (final box in _boxesForGroup(groupId)) {
         await _localBoxes.delete(box.id);
+        for (final vocabulary in box.vocabularies) {
+          final audio = AppPaths.audioFile(vocabulary.id);
+          if (await audio.exists()) await audio.delete();
+        }
       }
       await _localGroups.delete(groupId);
     } else {
@@ -164,12 +168,12 @@ class GroupController {
         for (final box in boxes) {
           final onlineBox = box.copyWith(groupId: newGroupId);
           await _boxSync.addBox(onlineBox, newGroupId);
+          syncedBoxIds.add(box.id);
           await _vocabSync.addVocabularies(
             newGroupId,
             box.id,
             box.vocabularies,
           );
-          syncedBoxIds.add(box.id);
         }
       } catch (error) {
         for (final boxId in syncedBoxIds) {
@@ -212,13 +216,15 @@ class GroupController {
       final group = getGroup(groupId);
       if (group == null) throw StateError('Group with id $groupId not found');
 
-      final onlineBoxes = _boxSync.boxes
-          .where((b) => b.groupId == groupId)
-          .map(
-            (b) =>
-                b.copyWith(vocabularies: _vocabSync.cachedVocabularies(b.id)),
-          )
-          .toList();
+      // Read from the server, the cached lists may not have arrived yet.
+      final onlineBoxes = <VocabularyBox>[];
+      for (final box in await _boxSync.fetchBoxes(groupId)) {
+        onlineBoxes.add(
+          box.copyWith(
+            vocabularies: await _vocabSync.fetchVocabularies(groupId, box.id),
+          ),
+        );
+      }
 
       for (final box in onlineBoxes) {
         await _localBoxes.put(box.id, box.copyWith(deleted: false));
