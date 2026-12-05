@@ -21,6 +21,7 @@ enum AppError {
   groupLimitReached,
   boxLimitPerGroupReached,
   audioStorageLimitReached,
+  audioDownloadFailed,
   ttsEmptyText,
   ttsTextTooLong,
   ttsRateLimitExceeded,

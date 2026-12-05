@@ -269,7 +269,8 @@ class BoxRepository {
   }
 
   /// Moves [vocabulary] from box [fromBoxId] to box [toBoxId], keeping its
-  /// audio. The vocabulary stays in the source box if adding it fails.
+  /// audio. The vocabulary stays in the source box if its recording cannot be
+  /// downloaded or adding it fails.
   Future<void> moveVocabulary(
     String fromBoxId,
     String toBoxId,
@@ -278,6 +279,16 @@ class BoxRepository {
     final target = getBox(toBoxId);
     if (target == null) throw StateError('Box with id $toBoxId not found');
     final online = !_isLocal(toBoxId);
+
+    // Removing it from an online box also deletes the online recording.
+    final source = getBox(fromBoxId);
+    if (source != null && !_isLocal(fromBoxId)) {
+      await _audio.ensureLocal(
+        source.groupId,
+        fromBoxId,
+        source.vocabularies.where((v) => v.id == vocabulary.id),
+      );
+    }
 
     // The recording has to be uploaded again for the new box.
     await addVocabularyToBox(

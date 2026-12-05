@@ -36,6 +36,7 @@ extension AppExceptionDialog on BuildContext {
       AppError.groupLimitReached => i18n.errorGroupLimitReached,
       AppError.boxLimitPerGroupReached => i18n.errorBoxLimitPerGroupReached,
       AppError.audioStorageLimitReached => i18n.errorAudioStorageLimitReached,
+      AppError.audioDownloadFailed => i18n.errorAudioDownloadFailed,
       AppError.ttsEmptyText => i18n.errorTtsEmptyText,
       AppError.ttsTextTooLong => i18n.errorTtsTextTooLong,
       AppError.ttsRateLimitExceeded => i18n.errorTtsRateLimitExceeded,

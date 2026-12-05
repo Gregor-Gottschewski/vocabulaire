@@ -263,6 +263,7 @@
   "errorVocabularyLimitReached": "Vokabel-Limit für Online-Boxen erreicht. Lagere eine Box aus, um Platz für neue Online-Vokabeln zu schaffen.",
   "errorGroupLimitReached": "Limit von 1000 Gruppen erreicht.",
   "errorBoxLimitPerGroupReached": "Limit von 800 Boxen pro Gruppe erreicht.",
+  "errorAudioDownloadFailed": "Eine Audioaufnahme konnte nicht heruntergeladen werden. Es wurde nichts verschoben. Bitte prüfe deine Verbindung und versuche es erneut.",
   "errorAudioStorageLimitReached": "Audio-Speicherlimit erreicht. Lagere eine Box aus, um Speicherplatz freizugeben.",
   "editVocabGenerateAudio": "Generieren",
   "editVocabOverwriteAudioTitle": "Aufnahme überschreiben?",

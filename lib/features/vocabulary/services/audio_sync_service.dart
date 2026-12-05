@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
+import 'package:uuid/uuid.dart';
 import 'package:vocabulaire/features/auth/services/auth_service.dart';
 
 import 'package:vocabulaire/features/vocabulary/models/vocabulary.dart';
@@ -82,8 +84,30 @@ class AudioSyncService {
     }
   }
 
-  /// Downloads the remote audio recording for [vocabId] into
-  /// [AppPaths.audioFile], unless it already exists locally.
+  /// Makes sure the recording of [vocabId] is stored locally, for Premium and
+  /// other users alike. Does nothing if there is no remote recording.
+  ///
+  /// Throws [AppException] with [AppError.audioDownloadFailed] if it exists
+  /// but could not be downloaded.
+  Future<void> fetchAudio(String groupId, String boxId, String vocabId) async {
+    final file = AppPaths.audioFile(vocabId);
+    if (file.existsSync()) return;
+
+    final ref = _audioRef(groupId, boxId, vocabId);
+    if (ref == null) throw AppException(AppError.audioDownloadFailed);
+
+    try {
+      await _download(ref, file);
+    } on FirebaseException catch (e) {
+      if (e.code == 'object-not-found') return;
+      throw AppException(AppError.audioDownloadFailed, details: e);
+    } on FileSystemException catch (e) {
+      throw AppException(AppError.audioDownloadFailed, details: e);
+    }
+  }
+
+  /// Downloads the remote audio recording for [vocabId] in the background,
+  /// unless it already exists locally.
   Future<void> _downloadAudio(
     String groupId,
     String boxId,
@@ -98,7 +122,7 @@ class AudioSyncService {
     if (ref == null) return;
 
     try {
-      await ref.writeToFile(file);
+      await _download(ref, file);
     } on FirebaseException catch (e) {
       debugPrint('AudioSyncService: download failed for $vocabId: $e');
       if (e.code == 'object-not-found') {
@@ -109,6 +133,20 @@ class AudioSyncService {
           false,
         );
       }
+    } on FileSystemException catch (e) {
+      debugPrint('AudioSyncService: download failed for $vocabId: $e');
+    }
+  }
+
+  /// Downloads into a separate file first, so that an interrupted download is
+  /// never mistaken for the recording.
+  Future<void> _download(Reference ref, File file) async {
+    final partial = File('${file.path}.${const Uuid().v4()}.part');
+    try {
+      await ref.writeToFile(partial);
+      await partial.rename(file.path);
+    } finally {
+      if (await partial.exists()) await partial.delete();
     }
   }
 

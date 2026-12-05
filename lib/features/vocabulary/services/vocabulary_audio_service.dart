@@ -45,6 +45,31 @@ class VocabularyAudioService {
     }
   }
 
+  /// Downloads every recording of [vocabularies] which only exists online.
+  /// Has to succeed before their online copies get deleted.
+  ///
+  /// Throws an [AppException] if one of them could not be downloaded.
+  Future<void> ensureLocal(
+    String groupId,
+    String boxId,
+    Iterable<Vocabulary> vocabularies,
+  ) async {
+    final missing = vocabularies
+        .where((v) => v.audioSynced && !hasRecording(v.id))
+        .toList();
+    const parallel = 3;
+    for (var i = 0; i < missing.length; i += parallel) {
+      await Future.wait(
+        missing
+            .skip(i)
+            .take(parallel)
+            .map(
+              (v) => AudioSyncService.instance.fetchAudio(groupId, boxId, v.id),
+            ),
+      );
+    }
+  }
+
   /// Schedules the upload of the recording of an online vocabulary, if there
   /// is one.
   void enqueueUpload(String groupId, String boxId, String vocabularyId) {

@@ -98,4 +98,22 @@ void main() {
     expect(localBoxes.get('source')!.vocabularies.single.id, 'a');
     expect(audio.deleted, isEmpty);
   });
+
+  test('nothing is moved if the recording cannot be downloaded', () async {
+    audio.failDownloads = true;
+
+    await expectLater(
+      repository.moveVocabulary('online', 'target', vocabulary('a')),
+      throwsA(
+        isA<AppException>().having(
+          (e) => e.error,
+          'error',
+          AppError.audioDownloadFailed,
+        ),
+      ),
+    );
+
+    expect(localBoxes.get('target')!.vocabularies, isEmpty);
+    expect(audio.deleted, isEmpty);
+  });
 }

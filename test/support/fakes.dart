@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:vocabulaire/core/errors/app_exception.dart';
 import 'package:vocabulaire/features/boxes/models/vocabulary_box.dart';
 import 'package:vocabulaire/features/boxes/repositories/box_repository.dart';
 import 'package:vocabulaire/features/settings/controllers/settings_controller.dart';
@@ -89,6 +90,16 @@ class FakeSettingsController implements SettingsController {
 class FakeAudioService implements VocabularyAudioService {
   final List<String> deleted = [];
   final List<String> uploads = [];
+  bool failDownloads = false;
+
+  @override
+  Future<void> ensureLocal(
+    String groupId,
+    String boxId,
+    Iterable<Vocabulary> vocabularies,
+  ) async {
+    if (failDownloads) throw AppException(AppError.audioDownloadFailed);
+  }
 
   @override
   bool hasRecording(String vocabularyId) => false;

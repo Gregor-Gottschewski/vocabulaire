@@ -1007,6 +1007,12 @@ abstract class AppLocalizations {
   /// **'Limit von 800 Boxen pro Gruppe erreicht.'**
   String get errorBoxLimitPerGroupReached;
 
+  /// No description provided for @errorAudioDownloadFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Eine Audioaufnahme konnte nicht heruntergeladen werden. Es wurde nichts verschoben. Bitte prüfe deine Verbindung und versuche es erneut.'**
+  String get errorAudioDownloadFailed;
+
   /// No description provided for @errorAudioStorageLimitReached.
   ///
   /// In de, this message translates to:

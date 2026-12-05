@@ -526,6 +526,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Limite de 800 boîtes par groupe atteinte.';
 
   @override
+  String get errorAudioDownloadFailed =>
+      'Un enregistrement audio n’a pas pu être téléchargé. Rien n’a été déplacé. Vérifie ta connexion et réessaie.';
+
+  @override
   String get errorAudioStorageLimitReached =>
       'Limite de stockage audio atteinte. Rends une boîte locale pour libérer de l\'espace de stockage.';
 

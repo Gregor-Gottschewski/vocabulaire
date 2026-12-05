@@ -263,6 +263,7 @@
   "errorVocabularyLimitReached": "Limite de vocabulaire en ligne atteinte. Rends une boîte locale pour libérer de la place pour du nouveau vocabulaire en ligne.",
   "errorGroupLimitReached": "Limite de 1000 groupes atteinte.",
   "errorBoxLimitPerGroupReached": "Limite de 800 boîtes par groupe atteinte.",
+  "errorAudioDownloadFailed": "Un enregistrement audio n’a pas pu être téléchargé. Rien n’a été déplacé. Vérifie ta connexion et réessaie.",
   "errorAudioStorageLimitReached": "Limite de stockage audio atteinte. Rends une boîte locale pour libérer de l'espace de stockage.",
   "editVocabGenerateAudio": "Générer",
   "editVocabOverwriteAudioTitle": "Remplacer l'enregistrement ?",

@@ -517,6 +517,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Limit of 800 boxes per group reached.';
 
   @override
+  String get errorAudioDownloadFailed =>
+      'An audio recording could not be downloaded. Nothing was moved. Please check your connection and try again.';
+
+  @override
   String get errorAudioStorageLimitReached =>
       'Audio storage limit reached. Move a box offline to free up storage space.';
 

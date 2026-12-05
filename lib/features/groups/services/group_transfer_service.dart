@@ -154,9 +154,17 @@ class GroupTransferService {
       // Read from the server, the cached lists may not have arrived yet.
       final onlineBoxes = <VocabularyBox>[];
       for (final box in await _boxSync.fetchBoxes(groupId)) {
+        final vocabularies = await _vocabSync.fetchVocabularies(
+          groupId,
+          box.id,
+        );
+        // Deleting the online group also deletes its recordings.
+        await _audio.ensureLocal(groupId, box.id, vocabularies);
         onlineBoxes.add(
           box.copyWith(
-            vocabularies: await _vocabSync.fetchVocabularies(groupId, box.id),
+            vocabularies: [
+              for (final v in vocabularies) v.copyWith(audioSynced: false),
+            ],
           ),
         );
       }
