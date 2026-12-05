@@ -41,7 +41,8 @@ class ReviewHeader extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppSpacing.gapSmall),
-        action,
+        // The row keeps centering actions at their own width, on the left.
+        Row(children: [action]),
       ],
     );
   }
