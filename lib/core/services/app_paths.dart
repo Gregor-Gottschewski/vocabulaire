@@ -30,11 +30,26 @@ class AppPaths {
     }
   }
 
-  static String audioFilePath(String cardId) {
-    return p.join(audioDirPath, '$cardId.m4a');
+  /// Extensions a recording can have: `.m4a` for recorded and generated audio,
+  /// `.mp3` for downloaded sentences. Apple's player decides by the file
+  /// extension, so a recording keeps the one of its real format.
+  static const audioExtensions = ['.m4a', '.mp3'];
+
+  static String audioFilePath(String cardId, {String extension = '.m4a'}) {
+    return p.join(audioDirPath, '$cardId$extension');
   }
 
-  static File audioFile(String cardId) => File(audioFilePath(cardId));
+  /// All places a recording of [cardId] can be stored in.
+  static List<File> audioFiles(String cardId) => [
+    for (final extension in audioExtensions)
+      File(audioFilePath(cardId, extension: extension)),
+  ];
+
+  /// The recording of [cardId], or the `.m4a` location if it has none yet.
+  static File audioFile(String cardId) {
+    final files = audioFiles(cardId);
+    return files.firstWhere((f) => f.existsSync(), orElse: () => files.first);
+  }
 
   static String audioTempFilePath(String cardId) {
     return p.join(audioTempDirPath, '$cardId.m4a');

@@ -1015,4 +1015,22 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get editVocabMove => 'Déplacer le vocabulaire';
+
+  @override
+  String get sentenceFinderDiscard => 'Rejeter';
+
+  @override
+  String get sentenceFinderPlay => 'Écouter';
+
+  @override
+  String get sentenceFinderEmpty => 'Aucune phrase d\'exemple trouvée.';
+
+  @override
+  String get sentenceFinderError => 'Impossible de charger les phrases.';
+
+  @override
+  String get sentenceFinderRetry => 'Réessayer';
+
+  @override
+  String get editVocabFindSentences => 'Générer des phrases…';
 }

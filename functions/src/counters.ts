@@ -2,7 +2,7 @@ import {DocumentReference, FieldValue, getFirestore} from "firebase-admin/firest
 import {onDocumentCreated, onDocumentDeleted} from "firebase-functions/v2/firestore";
 import {onObjectDeleted, onObjectFinalized, StorageEvent} from "firebase-functions/v2/storage";
 import {consumeReservation, releaseReservation} from "./audioReservations";
-import {AUDIO_PATH_PATTERN} from "./storagePaths";
+import {AUDIO_PATH_PATTERN, audioFileNames} from "./storagePaths";
 import {userExists} from "./userGuard";
 
 export const REGION = "europe-west1";
@@ -106,7 +106,9 @@ export const onVocabularyDeleted = onDocumentDeleted(
         }
 
         await adjustRateLimitField(event.params.uid, "vocabularyCountOnline", -1);
-        await releaseReservation(event.params.uid, `${event.params.vocabId}.m4a`);
+        await Promise.all(
+            audioFileNames(event.params.vocabId).map((name) => releaseReservation(event.params.uid, name))
+        );
     }
 );
 

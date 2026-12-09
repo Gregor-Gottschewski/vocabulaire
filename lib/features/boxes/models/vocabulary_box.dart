@@ -21,11 +21,11 @@ class VocabularyBox {
   @HiveField(3)
   final String type;
 
-  /// [AppLanguage.code] of the source language, only set for [GroupType.vocabulary] boxes.
+  /// [Language.iso639_1] of the source language, only set for [GroupType.vocabulary] boxes.
   @HiveField(6)
   final String? sourceLanguage;
 
-  /// [AppLanguage.code] of the target language, only set for [GroupType.vocabulary] boxes.
+  /// [Language.iso639_1] of the target language, only set for [GroupType.vocabulary] boxes.
   @HiveField(7)
   final String? targetLanguage;
 
@@ -59,9 +59,9 @@ class VocabularyBox {
 
   GroupType get groupType => GroupType.fromName(type);
 
-  AppLanguage? get sourceAppLanguage => AppLanguage.fromCode(sourceLanguage);
+  Language? get sourceAppLanguage => Language.fromCode(sourceLanguage);
 
-  AppLanguage? get targetAppLanguage => AppLanguage.fromCode(targetLanguage);
+  Language? get targetAppLanguage => Language.fromCode(targetLanguage);
 
   /// True if [lastNewVocabularyReview] is set and refers to a previous
   /// calendar day

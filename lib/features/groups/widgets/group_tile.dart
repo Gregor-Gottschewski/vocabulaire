@@ -26,11 +26,11 @@ class GroupTile extends StatelessWidget {
       return l10n.groupTypeFlashcardTitle;
     }
     final source =
-        AppLanguage.fromCode(group.sourceLanguage)?.displayName(l10n) ??
+        Language.fromCode(group.sourceLanguage)?.displayName(l10n) ??
         group.sourceLanguage ??
         '';
     final target =
-        AppLanguage.fromCode(group.targetLanguage)?.displayName(l10n) ??
+        Language.fromCode(group.targetLanguage)?.displayName(l10n) ??
         group.targetLanguage ??
         '';
     return '$source → $target';

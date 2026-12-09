@@ -29,10 +29,10 @@ Future<String?> pickLanguage(
   ),
 );
 
-/// A generic full-screen, searchable list of all [AppLanguage]s, plus a
+/// A generic full-screen, searchable list of all [Language]s, plus a
 /// "Custom..." entry at the top that lets the user type an arbitrary
 /// language name. Tapping a language (or confirming a custom name) pops the
-/// view with an [AppLanguage.code] or the custom text as the result.
+/// view with an [Language.iso639_1] or the custom text as the result.
 class LanguagePickerView extends StatefulWidget {
   final String title;
   final String? backLabel;
@@ -59,10 +59,10 @@ class _LanguagePickerViewState extends State<LanguagePickerView> {
     _l10n = AppLocalizations.of(context)!;
   }
 
-  List<AppLanguage> get _filteredLanguages {
+  List<Language> get _filteredLanguages {
     final query = _query.trim().toLowerCase();
-    if (query.isEmpty) return AppLanguage.values;
-    return AppLanguage.values
+    if (query.isEmpty) return Language.values;
+    return Language.values
         .where((l) => l.displayName(_l10n).toLowerCase().contains(query))
         .toList();
   }
@@ -154,8 +154,8 @@ class _LanguagePickerViewState extends State<LanguagePickerView> {
                   for (final language in languages)
                     SelectableOptionCard(
                       title: language.displayName(_l10n),
-                      selected: language.code == widget.selectedCode,
-                      onTap: () => Navigator.of(context).pop(language.code),
+                      selected: language.iso639_1 == widget.selectedCode,
+                      onTap: () => Navigator.of(context).pop(language.iso639_1),
                     ),
                 ],
               ),

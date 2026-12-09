@@ -1858,6 +1858,42 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Vokabel verschieben'**
   String get editVocabMove;
+
+  /// No description provided for @sentenceFinderDiscard.
+  ///
+  /// In de, this message translates to:
+  /// **'Verwerfen'**
+  String get sentenceFinderDiscard;
+
+  /// No description provided for @sentenceFinderPlay.
+  ///
+  /// In de, this message translates to:
+  /// **'Anhören'**
+  String get sentenceFinderPlay;
+
+  /// No description provided for @sentenceFinderEmpty.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Beispielsätze gefunden.'**
+  String get sentenceFinderEmpty;
+
+  /// No description provided for @sentenceFinderError.
+  ///
+  /// In de, this message translates to:
+  /// **'Sätze konnten nicht geladen werden.'**
+  String get sentenceFinderError;
+
+  /// No description provided for @sentenceFinderRetry.
+  ///
+  /// In de, this message translates to:
+  /// **'Erneut versuchen'**
+  String get sentenceFinderRetry;
+
+  /// No description provided for @editVocabFindSentences.
+  ///
+  /// In de, this message translates to:
+  /// **'Sätze generieren…'**
+  String get editVocabFindSentences;
 }
 
 class _AppLocalizationsDelegate

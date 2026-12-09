@@ -21,11 +21,11 @@ class VocabularyGroup {
   @HiveField(2)
   final String type;
 
-  /// [AppLanguage.code] of the source language, only set for [GroupType.vocabulary] groups.
+  /// [Language.iso639_1] of the source language, only set for [GroupType.vocabulary] groups.
   @HiveField(3)
   final String? sourceLanguage;
 
-  /// [AppLanguage.code] of the target language, only set for [GroupType.vocabulary] groups.
+  /// [Language.iso639_1] of the target language, only set for [GroupType.vocabulary] groups.
   @HiveField(4)
   final String? targetLanguage;
 
@@ -42,9 +42,9 @@ class VocabularyGroup {
 
   GroupType get groupType => GroupType.fromName(type);
 
-  AppLanguage? get sourceAppLanguage => AppLanguage.fromCode(sourceLanguage);
+  Language? get sourceAppLanguage => Language.fromCode(sourceLanguage);
 
-  AppLanguage? get targetAppLanguage => AppLanguage.fromCode(targetLanguage);
+  Language? get targetAppLanguage => Language.fromCode(targetLanguage);
 
   VocabularyGroup({
     required this.id,

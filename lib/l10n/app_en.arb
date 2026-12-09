@@ -386,5 +386,11 @@
   "errorSubscriptionAlreadyLinked": "This subscription is already linked to another account ({email}). Delete that account first, then restore the purchase again.",
   "errorSubscriptionAlreadyLinkedUnknown": "This subscription is already linked to another account. Delete that account first, then restore the purchase again.",
   "chooseBoxMoveTitle": "Move vocabulary “{word}”",
-  "editVocabMove": "Move vocabulary"
+  "editVocabMove": "Move vocabulary",
+  "sentenceFinderDiscard": "Discard",
+  "sentenceFinderPlay": "Listen",
+  "sentenceFinderEmpty": "No example sentences found.",
+  "sentenceFinderError": "Sentences could not be loaded.",
+  "sentenceFinderRetry": "Retry",
+  "editVocabFindSentences": "Generate sentences…"
 }

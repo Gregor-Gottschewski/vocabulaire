@@ -17,7 +17,12 @@ class VocabularyAudioService {
 
   AudioUploadQueueService get _queue => AudioUploadQueueService.instance;
 
+  /// The recording of a vocabulary, whatever its extension is.
   File file(String vocabularyId) => AppPaths.audioFile(vocabularyId);
+
+  /// Location for a new recording, which replaces an existing one.
+  File newFile(String vocabularyId, {String extension = '.m4a'}) =>
+      File(AppPaths.audioFilePath(vocabularyId, extension: extension));
 
   /// Location of a recording which is not yet saved.
   File pendingFile(String vocabularyId) => AppPaths.audioTempFile(vocabularyId);
@@ -28,7 +33,8 @@ class VocabularyAudioService {
   Future<void> commitPending(String vocabularyId) async {
     final pending = pendingFile(vocabularyId);
     if (!await pending.exists()) return;
-    await pending.copy(file(vocabularyId).path);
+    await deleteLocal(vocabularyId);
+    await pending.copy(newFile(vocabularyId).path);
     await pending.delete();
   }
 
@@ -36,8 +42,11 @@ class VocabularyAudioService {
       _deleteIfExists(pendingFile(vocabularyId));
 
   /// Deletes the local recording only.
-  Future<void> deleteLocal(String vocabularyId) =>
-      _deleteIfExists(file(vocabularyId));
+  Future<void> deleteLocal(String vocabularyId) async {
+    for (final file in AppPaths.audioFiles(vocabularyId)) {
+      await _deleteIfExists(file);
+    }
+  }
 
   Future<void> deleteLocalAll(Iterable<Vocabulary> vocabularies) async {
     for (final vocabulary in vocabularies) {

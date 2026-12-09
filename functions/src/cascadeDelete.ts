@@ -2,7 +2,7 @@ import {getFirestore} from "firebase-admin/firestore";
 import {getStorage} from "firebase-admin/storage";
 import {onDocumentUpdated} from "firebase-functions/v2/firestore";
 import {BOX_PATH, GROUP_PATH, REGION, VOCABULARY_PATH} from "./counters";
-import {audioObjectPath, boxAudioPrefix, groupPrefix} from "./storagePaths";
+import {audioObjectPaths, boxAudioPrefix, groupPrefix} from "./storagePaths";
 
 // True only on the false -> true (or undefined -> true) transition of `deleted`
 function isFreshSoftDelete(before: FirebaseFirestore.DocumentData | undefined, after: FirebaseFirestore.DocumentData | undefined): boolean {
@@ -69,7 +69,9 @@ export const onVocabularySoftDeleted = onDocumentUpdated(
 
         const {uid, groupId, boxId, vocabId} = event.params;
         await Promise.all([
-            getStorage().bucket().file(audioObjectPath(uid, groupId, boxId, vocabId)).delete({ignoreNotFound: true}),
+            ...audioObjectPaths(uid, groupId, boxId, vocabId).map(
+                (path) => getStorage().bucket().file(path).delete({ignoreNotFound: true})
+            ),
             event.data!.after.ref.delete(),
         ]);
     }

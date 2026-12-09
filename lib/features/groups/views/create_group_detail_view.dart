@@ -232,7 +232,7 @@ class _CreateGroupDetailViewState extends State<CreateGroupDetailView> {
                         children: [
                           KeyValueRow.value(
                             label: _l10n.createBoxSourceLanguageLabel,
-                            value: AppLanguage.labelFor(
+                            value: Language.labelFor(
                               widget.draft.sourceLanguage,
                               _l10n,
                             ),
@@ -240,7 +240,7 @@ class _CreateGroupDetailViewState extends State<CreateGroupDetailView> {
                           ),
                           KeyValueRow.value(
                             label: _l10n.createBoxTargetLanguageLabel,
-                            value: AppLanguage.labelFor(
+                            value: Language.labelFor(
                               widget.draft.targetLanguage,
                               _l10n,
                             ),

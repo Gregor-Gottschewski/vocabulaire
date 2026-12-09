@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 import 'package:vocabulaire/features/auth/services/auth_service.dart';
 
@@ -13,7 +14,7 @@ import 'package:vocabulaire/core/services/app_paths.dart';
 import 'package:vocabulaire/features/subscription/services/usage_service.dart';
 import 'package:vocabulaire/features/vocabulary/services/vocabulary_sync_service.dart';
 
-/// Syncs vocabulary audio recordings (`{vocabId}.m4a`) between Firebase
+/// Syncs vocabulary audio recordings (`{vocabId}.m4a` or `{vocabId}.mp3`) between Firebase
 /// Storage and local storage.
 class AudioSyncService {
   AudioSyncService._();
@@ -26,11 +27,16 @@ class AudioSyncService {
     region: 'europe-west1',
   );
 
-  Reference? _audioRef(String groupId, String boxId, String vocabId) {
+  Reference? _audioRef(
+    String groupId,
+    String boxId,
+    String vocabId,
+    String extension,
+  ) {
     final uid = AuthService.instance.currentUser?.uid;
     if (uid == null) return null;
     return FirebaseStorage.instance.ref(
-      'users/$uid/groups/$groupId/boxes/$boxId/audios/$vocabId.m4a',
+      'users/$uid/groups/$groupId/boxes/$boxId/audios/$vocabId$extension',
     );
   }
 
@@ -46,7 +52,8 @@ class AudioSyncService {
     final file = AppPaths.audioFile(vocabId);
     if (!file.existsSync()) return;
 
-    final ref = _audioRef(groupId, boxId, vocabId);
+    final extension = p.extension(file.path);
+    final ref = _audioRef(groupId, boxId, vocabId, extension);
     if (ref == null) return;
 
     final fileSize = await file.length();
@@ -61,6 +68,7 @@ class AudioSyncService {
         'boxId': boxId,
         'vocabId': vocabId,
         'sizeBytes': fileSize,
+        'extension': extension.substring(1),
       });
     } on FirebaseFunctionsException catch (e) {
       if (e.code == 'resource-exhausted') {
@@ -90,20 +98,41 @@ class AudioSyncService {
   /// Throws [AppException] with [AppError.audioDownloadFailed] if it exists
   /// but could not be downloaded.
   Future<void> fetchAudio(String groupId, String boxId, String vocabId) async {
-    final file = AppPaths.audioFile(vocabId);
-    if (file.existsSync()) return;
-
-    final ref = _audioRef(groupId, boxId, vocabId);
-    if (ref == null) throw AppException(AppError.audioDownloadFailed);
+    if (AppPaths.audioFile(vocabId).existsSync()) return;
+    if (AuthService.instance.currentUser == null) {
+      throw AppException(AppError.audioDownloadFailed);
+    }
 
     try {
-      await _download(ref, file);
+      await _downloadAny(groupId, boxId, vocabId);
     } on FirebaseException catch (e) {
-      if (e.code == 'object-not-found') return;
       throw AppException(AppError.audioDownloadFailed, details: e);
     } on FileSystemException catch (e) {
       throw AppException(AppError.audioDownloadFailed, details: e);
     }
+  }
+
+  /// Downloads the recording with whichever extension it has online.
+  /// Returns false if there is none. Other failures are thrown.
+  Future<bool> _downloadAny(
+    String groupId,
+    String boxId,
+    String vocabId,
+  ) async {
+    for (final extension in AppPaths.audioExtensions) {
+      final ref = _audioRef(groupId, boxId, vocabId, extension);
+      if (ref == null) return false;
+      try {
+        await _download(
+          ref,
+          File(AppPaths.audioFilePath(vocabId, extension: extension)),
+        );
+        return true;
+      } on FirebaseException catch (e) {
+        if (e.code != 'object-not-found') rethrow;
+      }
+    }
+    return false;
   }
 
   /// Downloads the remote audio recording for [vocabId] in the background,
@@ -115,17 +144,11 @@ class AudioSyncService {
   ) async {
     if (!_isPremium) return;
 
-    final file = AppPaths.audioFile(vocabId);
-    if (file.existsSync()) return;
-
-    final ref = _audioRef(groupId, boxId, vocabId);
-    if (ref == null) return;
+    if (AppPaths.audioFile(vocabId).existsSync()) return;
 
     try {
-      await _download(ref, file);
-    } on FirebaseException catch (e) {
-      debugPrint('AudioSyncService: download failed for $vocabId: $e');
-      if (e.code == 'object-not-found') {
+      final found = await _downloadAny(groupId, boxId, vocabId);
+      if (!found) {
         await VocabularySyncService.instance.setAudioSynced(
           groupId,
           boxId,
@@ -133,6 +156,8 @@ class AudioSyncService {
           false,
         );
       }
+    } on FirebaseException catch (e) {
+      debugPrint('AudioSyncService: download failed for $vocabId: $e');
     } on FileSystemException catch (e) {
       debugPrint('AudioSyncService: download failed for $vocabId: $e');
     }
@@ -152,14 +177,16 @@ class AudioSyncService {
 
   /// Deletes the remote audio recording for [vocabId], if any.
   Future<void> deleteAudio(String groupId, String boxId, String vocabId) async {
-    final ref = _audioRef(groupId, boxId, vocabId);
-    if (ref == null) return;
+    for (final extension in AppPaths.audioExtensions) {
+      final ref = _audioRef(groupId, boxId, vocabId, extension);
+      if (ref == null) return;
 
-    try {
-      await ref.delete();
-    } on FirebaseException catch (e) {
-      if (e.code == 'object-not-found') return;
-      debugPrint('AudioSyncService: delete failed for $vocabId: $e');
+      try {
+        await ref.delete();
+      } on FirebaseException catch (e) {
+        if (e.code == 'object-not-found') continue;
+        debugPrint('AudioSyncService: delete failed for $vocabId: $e');
+      }
     }
   }
 

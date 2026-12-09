@@ -33,8 +33,9 @@ class LocalDataDeletionService {
         .toList();
     for (final box in ownBoxes) {
       for (final vocabulary in box.vocabularies) {
-        final audio = AppPaths.audioFile(vocabulary.id);
-        if (await audio.exists()) await audio.delete();
+        for (final audio in AppPaths.audioFiles(vocabulary.id)) {
+          if (await audio.exists()) await audio.delete();
+        }
       }
       await boxes.delete(box.id);
     }

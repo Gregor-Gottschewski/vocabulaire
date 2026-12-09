@@ -16,6 +16,7 @@ import 'package:vocabulaire/core/widgets/text_link_button.dart';
 import 'package:vocabulaire/features/boxes/models/vocabulary_box.dart';
 import 'package:vocabulaire/features/boxes/views/choose_box_view.dart';
 import 'package:vocabulaire/features/groups/repositories/group_repository.dart';
+import 'package:vocabulaire/features/sentence_finder/views/sentence_finder_view.dart';
 import 'package:vocabulaire/features/vocabulary/controllers/vocabulary_editor_controller.dart';
 import 'package:vocabulaire/features/vocabulary/models/vocabulary.dart';
 import 'package:vocabulaire/features/vocabulary/widgets/audio_row.dart';
@@ -155,6 +156,25 @@ class _EditVocabularyViewState extends State<EditVocabularyView> {
     if (mounted) Navigator.pop(context);
   }
 
+  /// Whether sentences can be searched: needs a word on the back and both
+  /// languages of the box.
+  bool get _canFindSentences =>
+      widget.box.sourceAppLanguage != null &&
+      widget.box.targetAppLanguage != null;
+
+  /// Opens the sentence finder for the word on the back side.
+  void _findSentences() {
+    final word = _editor.back.text.trim();
+    if (word.isEmpty) return;
+    Navigator.push(
+      context,
+      AppPageRoute(
+        builder: (context) =>
+            SentenceFinderView(lookupWord: word, vocabularyBox: widget.box),
+      ),
+    );
+  }
+
   Future<void> _deleteVocabulary() async {
     final confirmed = await _confirm(
       title: _l10n.editVocabDeleteTitle,
@@ -198,6 +218,11 @@ class _EditVocabularyViewState extends State<EditVocabularyView> {
           label: _l10n.editVocabResetRating,
           onPressed: _confirmResetRating,
         ),
+        if (_canFindSentences)
+          AppActionSheetAction(
+            label: _l10n.editVocabFindSentences,
+            onPressed: _findSentences,
+          ),
         AppActionSheetAction(
           label: _l10n.editVocabMove,
           onPressed: _moveVocabulary,

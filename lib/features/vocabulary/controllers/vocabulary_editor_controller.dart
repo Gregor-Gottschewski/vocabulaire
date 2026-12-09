@@ -224,7 +224,7 @@ class VocabularyEditorController extends ChangeNotifier {
     final language = box.targetAppLanguage;
     if (!canGenerateTts || language == null) return;
     try {
-      await audio.generate(text: back.text.trim(), languageCode: language.code);
+      await audio.generate(text: back.text.trim(), languageCode: language.iso639_1);
     } on AppException {
       rethrow;
     } catch (e) {

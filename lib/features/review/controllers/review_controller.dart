@@ -226,9 +226,9 @@ class ReviewController extends ChangeNotifier {
     try {
       await _audio.synthesize(
         text: item.backText.trim(),
-        languageCode: language.code,
+        languageCode: language.iso639_1,
         vocabularyId: item.id,
-        destination: _audio.file(item.id),
+        destination: _audio.newFile(item.id),
       );
       if (!_boxes.isLocal(boxKey)) {
         _audio.enqueueUpload(box.groupId, boxKey, item.id);

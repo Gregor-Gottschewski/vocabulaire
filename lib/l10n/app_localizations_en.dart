@@ -1002,4 +1002,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editVocabMove => 'Move vocabulary';
+
+  @override
+  String get sentenceFinderDiscard => 'Discard';
+
+  @override
+  String get sentenceFinderPlay => 'Listen';
+
+  @override
+  String get sentenceFinderEmpty => 'No example sentences found.';
+
+  @override
+  String get sentenceFinderError => 'Sentences could not be loaded.';
+
+  @override
+  String get sentenceFinderRetry => 'Retry';
+
+  @override
+  String get editVocabFindSentences => 'Generate sentences…';
 }

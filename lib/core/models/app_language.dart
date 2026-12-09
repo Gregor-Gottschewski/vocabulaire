@@ -1,39 +1,40 @@
 import 'package:vocabulaire/l10n/app_localizations.dart';
 
-/// [AppLanguage] represents a language that can be chosen
+/// [Language] represents a language that can be chosen
 /// as vocabulary language.
-enum AppLanguage {
-  german('de'),
-  english('en'),
-  french('fr'),
-  spanish('es'),
-  italian('it'),
-  portuguese('pt'),
-  dutch('nl'),
-  russian('ru'),
-  polish('pl'),
-  turkish('tr'),
-  chinese('zh'),
-  japanese('ja'),
-  danish('da'),
-  czech('cs'),
-  hungarian('hu'),
-  korean('ko');
+enum Language {
+  german('de', 'deu'),
+  english('en', 'eng'),
+  french('fr', 'fra'),
+  spanish('es', 'spa'),
+  italian('it', 'ita'),
+  portuguese('pt', 'por'),
+  dutch('nl', 'nld'),
+  russian('ru', 'rus'),
+  polish('pl', 'pol'),
+  turkish('tr', 'tur'),
+  chinese('zh', 'cmn'),
+  japanese('ja', 'jpn'),
+  danish('da', 'dan'),
+  czech('cs', 'ces'),
+  hungarian('hu', 'hun'),
+  korean('ko', 'kor');
 
-  final String code;
+  final String iso639_1;
+  final String iso639_3;
 
-  const AppLanguage(this.code);
+  const Language(this.iso639_1, this.iso639_3);
 
-  static AppLanguage? fromCode(String? code) {
+  static Language? fromCode(String? code) {
     if (code == null) return null;
-    for (final language in AppLanguage.values) {
-      if (language.code == code) return language;
+    for (final language in Language.values) {
+      if (language.iso639_1 == code) return language;
     }
     return null;
   }
 
   /// Display name of a language code — falls back to the raw text for custom
-  /// (non-[AppLanguage]) entries.
+  /// (non-[Language]) entries.
   static String labelFor(String? code, AppLocalizations l10n) {
     if (code == null) return '';
     return fromCode(code)?.displayName(l10n) ?? code;
@@ -41,37 +42,37 @@ enum AppLanguage {
 
   String displayName(AppLocalizations l10n) {
     switch (this) {
-      case AppLanguage.german:
+      case Language.german:
         return l10n.languageGerman;
-      case AppLanguage.english:
+      case Language.english:
         return l10n.languageEnglish;
-      case AppLanguage.french:
+      case Language.french:
         return l10n.languageFrench;
-      case AppLanguage.spanish:
+      case Language.spanish:
         return l10n.languageSpanish;
-      case AppLanguage.italian:
+      case Language.italian:
         return l10n.languageItalian;
-      case AppLanguage.portuguese:
+      case Language.portuguese:
         return l10n.languagePortuguese;
-      case AppLanguage.dutch:
+      case Language.dutch:
         return l10n.languageDutch;
-      case AppLanguage.russian:
+      case Language.russian:
         return l10n.languageRussian;
-      case AppLanguage.polish:
+      case Language.polish:
         return l10n.languagePolish;
-      case AppLanguage.turkish:
+      case Language.turkish:
         return l10n.languageTurkish;
-      case AppLanguage.chinese:
+      case Language.chinese:
         return l10n.languageChinese;
-      case AppLanguage.japanese:
+      case Language.japanese:
         return l10n.languageJapanese;
-      case AppLanguage.danish:
+      case Language.danish:
         return l10n.languageDanish;
-      case AppLanguage.czech:
+      case Language.czech:
         return l10n.languageCzech;
-      case AppLanguage.hungarian:
+      case Language.hungarian:
         return l10n.languageHungarian;
-      case AppLanguage.korean:
+      case Language.korean:
         return l10n.languageKorean;
     }
   }

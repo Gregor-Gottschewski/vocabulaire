@@ -470,5 +470,11 @@
       }
     }
   },
-  "editVocabMove": "Vokabel verschieben"
+  "editVocabMove": "Vokabel verschieben",
+  "sentenceFinderDiscard": "Verwerfen",
+  "sentenceFinderPlay": "Anhören",
+  "sentenceFinderEmpty": "Keine Beispielsätze gefunden.",
+  "sentenceFinderError": "Sätze konnten nicht geladen werden.",
+  "sentenceFinderRetry": "Erneut versuchen",
+  "editVocabFindSentences": "Sätze generieren…"
 }

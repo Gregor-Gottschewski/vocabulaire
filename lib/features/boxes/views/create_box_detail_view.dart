@@ -163,7 +163,7 @@ class _CreateBoxDetailViewState extends State<CreateBoxDetailView> {
                         children: [
                           KeyValueRow.value(
                             label: _l10n.createBoxSourceLanguageLabel,
-                            value: AppLanguage.labelFor(
+                            value: Language.labelFor(
                               widget.draft.sourceLanguage,
                               _l10n,
                             ),
@@ -171,7 +171,7 @@ class _CreateBoxDetailViewState extends State<CreateBoxDetailView> {
                           ),
                           KeyValueRow.value(
                             label: _l10n.createBoxTargetLanguageLabel,
-                            value: AppLanguage.labelFor(
+                            value: Language.labelFor(
                               widget.draft.targetLanguage,
                               _l10n,
                             ),

@@ -85,7 +85,7 @@ class BoxImportService {
     return extractDir;
   }
 
-  /// Imports all `.m4a` files in given directory.
+  /// Imports all audio files (`.m4a`, `.mp3`) in given directory.
   static Future<void> _importAudioFiles(
     Directory audioDir,
     Map<String, String> idChanges,
@@ -95,14 +95,16 @@ class BoxImportService {
     final files = (await audioDir.list().toList()).whereType<File>();
     await Future.wait(
       files
-          .where((file) => extension(file.path) == ".m4a")
+          .where((file) => AppPaths.audioExtensions.contains(extension(file.path)))
           .where(
             (file) =>
                 idChanges.containsKey(basenameWithoutExtension(file.path)),
           )
           .map((file) {
             final newId = idChanges[basenameWithoutExtension(file.path)]!;
-            return file.copy(AppPaths.audioFilePath(newId));
+            return file.copy(
+              AppPaths.audioFilePath(newId, extension: extension(file.path)),
+            );
           }),
     );
   }

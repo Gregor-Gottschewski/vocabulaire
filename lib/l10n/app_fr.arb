@@ -442,5 +442,11 @@
   },
   "errorSubscriptionAlreadyLinkedUnknown": "Cet abonnement est déjà lié à un autre compte. Supprime d'abord ce compte, puis restaure à nouveau l'achat.",
   "chooseBoxMoveTitle": "Déplacer le vocabulaire « {word} »",
-  "editVocabMove": "Déplacer le vocabulaire"
+  "editVocabMove": "Déplacer le vocabulaire",
+  "sentenceFinderDiscard": "Rejeter",
+  "sentenceFinderPlay": "Écouter",
+  "sentenceFinderEmpty": "Aucune phrase d'exemple trouvée.",
+  "sentenceFinderError": "Impossible de charger les phrases.",
+  "sentenceFinderRetry": "Réessayer",
+  "editVocabFindSentences": "Générer des phrases…"
 }

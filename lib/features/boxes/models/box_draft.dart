@@ -10,8 +10,8 @@ class BoxDraft {
   GroupType type = GroupType.vocabulary;
   String name = '';
   String description = '';
-  String? sourceLanguage = AppLanguage.german.code;
-  String? targetLanguage = AppLanguage.french.code;
+  String? sourceLanguage = Language.german.iso639_1;
+  String? targetLanguage = Language.french.iso639_1;
   String? groupId;
 
   BoxDraft();
