@@ -19,6 +19,9 @@ abstract final class ExternalLinks {
     'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',
   );
 
+  static Future<bool> openTatoebaTerms() =>
+      _open('https://tatoeba.org/en/terms_of_use');
+
   static Future<bool> _open(String url) =>
       launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
 }

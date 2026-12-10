@@ -10,11 +10,15 @@
 
 - Revert button in review view to undo the last rating
 - User can decide to continue reviewing cards after session ends (extended review mode)
+- Sentence search using Tatoeba
+- Licenses view with open source licenses and information about Tatoeba
 
 ### Fixed
 
 - Application name is shown correctly (Vocabulaire) in macOS menu bar
 - Local groups are bound to the user account and no longer visible to other accounts
+- Increased macOS window size
+- Vocabulary list view ignores special characters in sorting
 
 ### Removed
 

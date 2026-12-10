@@ -116,6 +116,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLicenses => 'Licenses';
 
   @override
+  String get licensesOpenSource => 'Open Source licenses';
+
+  @override
+  String get tatoebaDescription =>
+      'Vocabulaire uses Tatoeba, a community-maintained collection of sentences and translations, to suggest example sentences for your vocabulary. The sentences and audio recordings are provided by Tatoeba contributors and are subject to their respective licenses.';
+
+  @override
+  String get tatoebaTermsOfUse => 'Tatoeba Terms of Use';
+
+  @override
   String get settingsVersion => 'Version';
 
   @override

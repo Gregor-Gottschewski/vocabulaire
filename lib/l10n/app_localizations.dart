@@ -299,6 +299,24 @@ abstract class AppLocalizations {
   /// **'Lizenzen'**
   String get settingsLicenses;
 
+  /// No description provided for @licensesOpenSource.
+  ///
+  /// In de, this message translates to:
+  /// **'Open-Source-Lizenzen'**
+  String get licensesOpenSource;
+
+  /// No description provided for @tatoebaDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Vocabulaire nutzt Tatoeba, eine von der Community gepflegte Sammlung von Sätzen und Übersetzungen, um Beispielsätze für deine Vokabeln vorzuschlagen. Die Sätze und Audioaufnahmen stammen von den Mitwirkenden bei Tatoeba und unterliegen deren jeweiligen Lizenzen.'**
+  String get tatoebaDescription;
+
+  /// No description provided for @tatoebaTermsOfUse.
+  ///
+  /// In de, this message translates to:
+  /// **'Nutzungsbedingungen von Tatoeba'**
+  String get tatoebaTermsOfUse;
+
   /// No description provided for @settingsVersion.
   ///
   /// In de, this message translates to:

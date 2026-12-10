@@ -15,6 +15,7 @@ import 'package:vocabulaire/core/theme/theme_context_ext.dart';
 import 'package:vocabulaire/features/auth/views/change_email_view.dart';
 import 'package:vocabulaire/features/auth/views/change_password_view.dart';
 import 'package:vocabulaire/features/auth/views/delete_account_view.dart';
+import 'package:vocabulaire/features/settings/views/licenses_view.dart';
 import 'package:vocabulaire/features/subscription/views/subscription_view.dart';
 import 'package:vocabulaire/core/widgets/app_dialog.dart';
 import 'package:vocabulaire/core/widgets/app_scaffold.dart';
@@ -217,10 +218,11 @@ class _SettingsViewState extends State<SettingsView> {
               children: [
                 TextLinkButton(
                   label: _l10n.settingsLicenses,
-                  onPressed: () => showLicensePage(
-                    context: context,
-                    applicationName: 'Vocabulaire',
-                    applicationVersion: _controller.versionLabel,
+                  onPressed: () => Navigator.of(context).push(
+                    AppPageRoute(
+                      builder: (_) =>
+                          LicensesView(versionLabel: _controller.versionLabel),
+                    ),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.gapMedium),
