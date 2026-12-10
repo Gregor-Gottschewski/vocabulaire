@@ -1,40 +1,72 @@
-import * as textToSpeech from "@google-cloud/text-to-speech";
+import {GoogleAuth} from "google-auth-library";
 import ffmpegPath from "@ffmpeg-installer/ffmpeg";
 import ffmpeg from "fluent-ffmpeg";
 import {PassThrough} from "node:stream";
 
 ffmpeg.setFfmpegPath(ffmpegPath.path);
 
-// Uses Application Default Credentials of the Cloud Functions runtime
-// service account — no exportable API key/credential exists anywhere.
-const client = new textToSpeech.TextToSpeechClient();
+const MODEL = "gemini-3.8-flash-lite-tts";
+const LOCATION = "eu";
+const API_BASE_URL = "https://aiplatform.eu.rep.googleapis.com/v1";
+
+const auth = new GoogleAuth({scopes: "https://www.googleapis.com/auth/cloud-platform"});
 
 export interface SynthesisResult {
     audioContent: Buffer;
     mimeType: string;
 }
 
-export async function synthesize(text: string, languageCode: string): Promise<SynthesisResult> {
-    const [response] = await client.synthesizeSpeech({
-        input: {
-            text: text,
-            prompt: "Read aloud in a warm, welcoming tone for a language learner.",
-        },
-        voice: {
-            languageCode: languageCode,
-            modelName: "gemini-2.5-flash-tts",
-            name: "Leda"
-        },
-        audioConfig: {
-            audioEncoding: "LINEAR16",
-            sampleRateHertz: 24000,
-        },
-    });
+interface GenerateContentResponse {
+    candidates?: {
+        content?: {parts?: {inlineData?: {data?: string}}[]};
+        finishReason?: string;
+    }[];
+}
 
-    const wavBuffer = Buffer.from(response.audioContent as Uint8Array);
+export async function synthesize(text: string, languageCode: string): Promise<SynthesisResult> {
+    const wavBuffer = await generateSpeech(text, languageCode);
     const audioContent = await transcodeWavToAacM4a(wavBuffer);
 
     return {audioContent, mimeType: "audio/mp4"};
+}
+
+/**
+ * Calls Gemini TTS and returns the audio as WAV.
+ */
+async function generateSpeech(text: string, languageCode: string): Promise<Buffer> {
+    const projectId = await auth.getProjectId();
+    const url = `${API_BASE_URL}/projects/${projectId}/locations/${LOCATION}` +
+        `/publishers/google/models/${MODEL}:generateContent`;
+
+    const {data} = await auth.request<GenerateContentResponse>({
+        url,
+        method: "POST",
+        data: {
+            contents: [{
+                role: "user",
+                parts: [{
+                    text: text,
+                    speechMetadata: {style: "Read aloud in a warm, welcoming tone for a language learner."},
+                }],
+            }],
+            generationConfig: {
+                responseModalities: ["AUDIO"],
+                responseFormat: [{audio: {mimeType: "AUDIO_WAV"}}],
+                speechConfig: {
+                    languageCode: languageCode,
+                    voiceConfig: {voice: "Leda"},
+                },
+            },
+        },
+    });
+
+    const candidate = data.candidates?.[0];
+    const base64Audio = candidate?.content?.parts?.[0]?.inlineData?.data;
+    if (!base64Audio) {
+        throw new Error(`Gemini TTS returned no audio (finishReason: ${candidate?.finishReason ?? "none"}).`);
+    }
+
+    return Buffer.from(base64Audio, "base64");
 }
 
 /**
