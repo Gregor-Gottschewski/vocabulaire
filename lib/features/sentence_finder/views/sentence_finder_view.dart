@@ -51,6 +51,10 @@ class _SentenceFinderView extends State<SentenceFinderView> {
   int _index = 0;
   bool _saving = false;
   bool _closing = false;
+  bool _audioRequested = false;
+
+  /// Identifies the latest request, so that outdated ones can be ignored.
+  int _audioRequest = 0;
 
   @override
   void initState() {
@@ -61,7 +65,7 @@ class _SentenceFinderView extends State<SentenceFinderView> {
     );
     _controller.addListener(_onControllerUpdate);
     _playerCompleteSubscription = _player.onPlayerComplete.listen((_) {
-      if (mounted) setState(() {});
+      if (mounted) setState(() => _audioRequested = false);
     });
     _search();
   }
@@ -116,25 +120,43 @@ class _SentenceFinderView extends State<SentenceFinderView> {
 
   void _next() {
     _player.stop();
-    setState(() => _index++);
+    _audioRequest++;
+    setState(() {
+      _audioRequested = false;
+      _index++;
+    });
     _closeIfFinished();
   }
 
   Future<void> _play() async {
     final url = _current?.audioUrl;
-    if (url == null) return;
+    if (url == null || _audioRequested) return;
+    final request = ++_audioRequest;
+    setState(() => _audioRequested = true);
+    var failed = false;
     try {
       await _player.play(UrlSource(url.toString()));
     } catch (_) {
       // The recording could not be loaded; there is nothing to play.
+      failed = true;
     }
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    if (request != _audioRequest) {
+      if (!_audioRequested) await _player.stop();
+      return;
+    }
+    setState(() {
+      if (failed) _audioRequested = false;
+    });
   }
 
-  VoidCallback? get _onPlay =>
-      _player.state != PlayerState.playing ? _play : null;
+  VoidCallback? get _onPlay => _audioRequested || _saving ? null : _play;
+
+  bool get _isLoadingAudio =>
+      _audioRequested && _player.state != PlayerState.playing;
 
   Future<void> _save() async {
+    _player.stop();
     final suggestion = _current;
     if (suggestion == null || _saving) return;
     setState(() => _saving = true);
@@ -168,9 +190,17 @@ class _SentenceFinderView extends State<SentenceFinderView> {
     if (suggestion.audioUrl == null) return _audioPlaceholder;
     return Transform.translate(
       offset: const Offset(-AppSpacing.gapMedium, 0),
-      child: TextLinkButton(
-        label: _l10n.sentenceFinderPlay,
-        onPressed: _onPlay,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IntrinsicWidth(
+            child: TextLinkButton(
+              label: _l10n.sentenceFinderPlay,
+              onPressed: _onPlay,
+            ),
+          ),
+          if (_isLoadingAudio) const AppProgressIndicator(),
+        ],
       ),
     );
   }
@@ -241,6 +271,16 @@ class _SentenceFinderView extends State<SentenceFinderView> {
                       ),
                     ),
                   ),
+                  if (vocabulary.example.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.gapMedium),
+                    Text(
+                      vocabulary.example,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.labelSans.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -261,7 +301,7 @@ class _SentenceFinderView extends State<SentenceFinderView> {
             Expanded(
               child: _ActionButton(
                 label: _l10n.editVocabSave,
-                color: colors.ratingGood,
+                color: colors.ratingEasy,
                 textColor: colors.background,
                 onPressed: _saving ? null : _save,
               ),
@@ -286,16 +326,7 @@ class _SentenceFinderView extends State<SentenceFinderView> {
       body = _buildMessage(_l10n.sentenceFinderEmpty);
     }
 
-    return AppScaffold(
-      backLabel: _l10n.back,
-      actions: [
-        TextLinkButton(
-          label: _l10n.editVocabSave,
-          onPressed: suggestion == null || _saving ? null : _save,
-        ),
-      ],
-      body: body,
-    );
+    return AppScaffold(backLabel: _l10n.back, body: body);
   }
 }
 

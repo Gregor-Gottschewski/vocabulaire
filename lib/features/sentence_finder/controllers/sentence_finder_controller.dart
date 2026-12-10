@@ -8,7 +8,7 @@ import 'package:vocabulaire/core/models/app_language.dart';
 import 'package:vocabulaire/features/boxes/repositories/box_repository.dart';
 import 'package:vocabulaire/features/sentence_finder/controllers/sentence_repository.dart';
 import 'package:vocabulaire/features/sentence_finder/controllers/sentence_repository_exception.dart';
-import 'package:vocabulaire/features/sentence_finder/models/Sentence.dart';
+import 'package:vocabulaire/features/sentence_finder/models/sentence.dart';
 import 'package:vocabulaire/features/sentence_finder/models/get_sentence_filter.dart';
 import 'package:vocabulaire/features/sentence_finder/models/license.dart';
 import 'package:vocabulaire/features/sentence_finder/models/search_sentence_filter.dart';

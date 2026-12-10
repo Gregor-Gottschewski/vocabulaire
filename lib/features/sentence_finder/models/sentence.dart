@@ -89,10 +89,18 @@ class Sentence {
         ? translations!.first.text
         : "";
 
+    String owners = "";
+    if (owner != null && owner!.isNotEmpty) {
+      owners = "By $owner;";
+    }
+    if (audios.isNotEmpty) {
+      owners += "Audio by ${audios.first.author}";
+    }
+
     return Vocabulary(
       word: translation,
       meaning: phrase,
-      example: "",
+      example: owners,
       cardData: newCardData(),
       id: const Uuid().v4(),
     );
