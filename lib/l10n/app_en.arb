@@ -392,5 +392,9 @@
   "sentenceFinderEmpty": "No example sentences found.",
   "sentenceFinderError": "Sentences could not be loaded.",
   "sentenceFinderRetry": "Retry",
-  "editVocabFindSentences": "Generate sentences…"
+  "editVocabFindSentences": "Generate sentences…",
+  "sentenceSearchTitle": "Sentence search",
+  "sentenceSearchHint": "Enter the search term. It is recommended to remove additions such as articles.",
+  "sentenceSearchField": "Search term",
+  "sentenceSearchStart": "Search sentences"
 }

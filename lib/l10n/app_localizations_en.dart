@@ -1020,4 +1020,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editVocabFindSentences => 'Generate sentences…';
+
+  @override
+  String get sentenceSearchTitle => 'Sentence search';
+
+  @override
+  String get sentenceSearchHint =>
+      'Enter the search term. It is recommended to remove additions such as articles.';
+
+  @override
+  String get sentenceSearchField => 'Search term';
+
+  @override
+  String get sentenceSearchStart => 'Search sentences';
 }

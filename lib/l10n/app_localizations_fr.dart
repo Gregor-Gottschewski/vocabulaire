@@ -1033,4 +1033,17 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get editVocabFindSentences => 'Générer des phrases…';
+
+  @override
+  String get sentenceSearchTitle => 'Recherche de phrases';
+
+  @override
+  String get sentenceSearchHint =>
+      'Saisis le terme de recherche. Il est recommandé de supprimer les ajouts comme les articles.';
+
+  @override
+  String get sentenceSearchField => 'Terme de recherche';
+
+  @override
+  String get sentenceSearchStart => 'Chercher des phrases';
 }

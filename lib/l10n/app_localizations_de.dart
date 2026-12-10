@@ -1030,4 +1030,17 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get editVocabFindSentences => 'Sätze generieren…';
+
+  @override
+  String get sentenceSearchTitle => 'Satzsuche';
+
+  @override
+  String get sentenceSearchHint =>
+      'Gebe den Suchbegriff ein. Es wird empfohlen, Zusätze wie Artikel zu entfernen.';
+
+  @override
+  String get sentenceSearchField => 'Suchbegriff';
+
+  @override
+  String get sentenceSearchStart => 'Sätze suchen';
 }

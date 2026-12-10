@@ -476,5 +476,9 @@
   "sentenceFinderEmpty": "Keine Beispielsätze gefunden.",
   "sentenceFinderError": "Sätze konnten nicht geladen werden.",
   "sentenceFinderRetry": "Erneut versuchen",
-  "editVocabFindSentences": "Sätze generieren…"
+  "editVocabFindSentences": "Sätze generieren…",
+  "sentenceSearchTitle": "Satzsuche",
+  "sentenceSearchHint": "Gebe den Suchbegriff ein. Es wird empfohlen, Zusätze wie Artikel zu entfernen.",
+  "sentenceSearchField": "Suchbegriff",
+  "sentenceSearchStart": "Sätze suchen"
 }

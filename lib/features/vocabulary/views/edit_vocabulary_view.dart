@@ -16,7 +16,7 @@ import 'package:vocabulaire/core/widgets/text_link_button.dart';
 import 'package:vocabulaire/features/boxes/models/vocabulary_box.dart';
 import 'package:vocabulaire/features/boxes/views/choose_box_view.dart';
 import 'package:vocabulaire/features/groups/repositories/group_repository.dart';
-import 'package:vocabulaire/features/sentence_finder/views/sentence_finder_view.dart';
+import 'package:vocabulaire/features/sentence_finder/views/sentence_search_view.dart';
 import 'package:vocabulaire/features/vocabulary/controllers/vocabulary_editor_controller.dart';
 import 'package:vocabulaire/features/vocabulary/models/vocabulary.dart';
 import 'package:vocabulaire/features/vocabulary/widgets/audio_row.dart';
@@ -170,7 +170,7 @@ class _EditVocabularyViewState extends State<EditVocabularyView> {
       context,
       AppPageRoute(
         builder: (context) =>
-            SentenceFinderView(lookupWord: word, vocabularyBox: widget.box),
+            SentenceSearchView(word: word, vocabularyBox: widget.box),
       ),
     );
   }

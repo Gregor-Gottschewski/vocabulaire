@@ -1894,6 +1894,30 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Sätze generieren…'**
   String get editVocabFindSentences;
+
+  /// No description provided for @sentenceSearchTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Satzsuche'**
+  String get sentenceSearchTitle;
+
+  /// No description provided for @sentenceSearchHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Gebe den Suchbegriff ein. Es wird empfohlen, Zusätze wie Artikel zu entfernen.'**
+  String get sentenceSearchHint;
+
+  /// No description provided for @sentenceSearchField.
+  ///
+  /// In de, this message translates to:
+  /// **'Suchbegriff'**
+  String get sentenceSearchField;
+
+  /// No description provided for @sentenceSearchStart.
+  ///
+  /// In de, this message translates to:
+  /// **'Sätze suchen'**
+  String get sentenceSearchStart;
 }
 
 class _AppLocalizationsDelegate

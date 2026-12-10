@@ -448,5 +448,9 @@
   "sentenceFinderEmpty": "Aucune phrase d'exemple trouvée.",
   "sentenceFinderError": "Impossible de charger les phrases.",
   "sentenceFinderRetry": "Réessayer",
-  "editVocabFindSentences": "Générer des phrases…"
+  "editVocabFindSentences": "Générer des phrases…",
+  "sentenceSearchTitle": "Recherche de phrases",
+  "sentenceSearchHint": "Saisis le terme de recherche. Il est recommandé de supprimer les ajouts comme les articles.",
+  "sentenceSearchField": "Terme de recherche",
+  "sentenceSearchStart": "Chercher des phrases"
 }
