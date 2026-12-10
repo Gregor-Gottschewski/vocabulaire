@@ -95,7 +95,9 @@ class BoxImportService {
     final files = (await audioDir.list().toList()).whereType<File>();
     await Future.wait(
       files
-          .where((file) => AppPaths.audioExtensions.contains(extension(file.path)))
+          .where(
+            (file) => AppPaths.audioExtensions.contains(extension(file.path)),
+          )
           .where(
             (file) =>
                 idChanges.containsKey(basenameWithoutExtension(file.path)),

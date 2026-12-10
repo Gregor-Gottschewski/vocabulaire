@@ -49,6 +49,8 @@ class AudioUploadQueueService {
     _scheduleDrain();
   }
 
+  bool isQueued(String vocabId) => _queueBox.containsKey(vocabId);
+
   /// Drops a pending upload, e.g. because the recording or the vocabulary
   /// itself was deleted before the upload completed.
   void cancel(String vocabId) {

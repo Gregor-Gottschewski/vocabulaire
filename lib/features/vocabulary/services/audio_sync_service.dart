@@ -12,6 +12,7 @@ import 'package:vocabulaire/features/vocabulary/models/vocabulary.dart';
 import 'package:vocabulaire/core/errors/app_exception.dart';
 import 'package:vocabulaire/core/services/app_paths.dart';
 import 'package:vocabulaire/features/subscription/services/usage_service.dart';
+import 'package:vocabulaire/features/vocabulary/services/audio_upload_queue_service.dart';
 import 'package:vocabulaire/features/vocabulary/services/vocabulary_sync_service.dart';
 
 /// Syncs vocabulary audio recordings (`{vocabId}.m4a` or `{vocabId}.mp3`) between Firebase
@@ -45,7 +46,8 @@ class AudioSyncService {
   ///
   /// Throws [AppException] with [AppError.audioStorageLimitReached] if the
   /// upload would exceed the user's storage quota. Other failures (network,
-  /// permission) are logged and swallowed.
+  /// permission) are logged and rethrown, so that the upload queue keeps the
+  /// entry and retries it.
   Future<void> uploadAudio(String groupId, String boxId, String vocabId) async {
     if (!_isPremium) return;
 
@@ -74,22 +76,26 @@ class AudioSyncService {
       if (e.code == 'resource-exhausted') {
         throw AppException(AppError.audioStorageLimitReached);
       }
+      if (e.code == 'not-found' || e.code == 'permission-denied') {
+        debugPrint('AudioSyncService: dropping upload for $vocabId: $e');
+        return;
+      }
       debugPrint('AudioSyncService: reservation failed for $vocabId: $e');
-      return;
+      rethrow;
     }
 
     try {
       await ref.putFile(file);
-      await VocabularySyncService.instance.setAudioSynced(
-        groupId,
-        boxId,
-        vocabId,
-        true,
-      );
     } on FirebaseException catch (e) {
       debugPrint('AudioSyncService: upload failed for $vocabId: $e');
-      return;
+      rethrow;
     }
+    await VocabularySyncService.instance.setAudioSynced(
+      groupId,
+      boxId,
+      vocabId,
+      true,
+    );
   }
 
   /// Makes sure the recording of [vocabId] is stored locally, for Premium and
@@ -197,8 +203,15 @@ class AudioSyncService {
     List<Vocabulary> vocabularies,
   ) {
     if (!_isPremium) return;
+    final queue = AudioUploadQueueService.instance;
     for (final vocabulary in vocabularies) {
-      if (!vocabulary.audioSynced) continue;
+      if (!vocabulary.audioSynced) {
+        if (AppPaths.audioFile(vocabulary.id).existsSync() &&
+            !queue.isQueued(vocabulary.id)) {
+          queue.enqueue(groupId, boxId, vocabulary.id);
+        }
+        continue;
+      }
       if (AppPaths.audioFile(vocabulary.id).existsSync()) continue;
       unawaited(_downloadAudio(groupId, boxId, vocabulary.id));
     }
