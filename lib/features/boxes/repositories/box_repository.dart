@@ -111,15 +111,11 @@ class BoxRepository {
       }
       names.add(boxName);
       if (online) {
+        _boxSync.ensureVocabularyQuota(box.vocabularies.length);
+        _queueWrite(_boxSync.addBox(box, box.groupId));
         if (box.vocabularies.isNotEmpty) {
-          await _boxSync.reserveVocabularyQuota(box.vocabularies.length);
-        }
-        await _boxSync.addBox(box, box.groupId);
-        if (box.vocabularies.isNotEmpty) {
-          await _vocabSync.addVocabularies(
-            box.groupId,
-            box.id,
-            box.vocabularies,
+          _queueWrite(
+            _vocabSync.addVocabularies(box.groupId, box.id, box.vocabularies),
           );
           for (final vocabulary in box.vocabularies) {
             _audio.enqueueUpload(box.groupId, box.id, vocabulary.id);
@@ -130,6 +126,15 @@ class BoxRepository {
       }
     }
     return;
+  }
+
+  /// Lets [write] finish in the background.
+  void _queueWrite(Future<void> write) {
+    unawaited(
+      write.catchError((Object error) {
+        debugPrint('BoxRepository: write failed: $error');
+      }),
+    );
   }
 
   /// Creates the box described by [draft], stored like its group.
@@ -263,8 +268,8 @@ class BoxRepository {
         ..add(vocabulary);
       await _localBox.put(boxId, box.copyWith(vocabularies: vocabularies));
     } else {
-      await _boxSync.reserveVocabularyQuota(1);
-      await _vocabSync.addVocabulary(box.groupId, boxId, vocabulary);
+      _boxSync.ensureVocabularyQuota(1);
+      _queueWrite(_vocabSync.addVocabulary(box.groupId, boxId, vocabulary));
     }
   }
 

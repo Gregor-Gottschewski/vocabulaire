@@ -91,9 +91,7 @@ class GroupTransferService {
         0,
         (sum, box) => sum + box.vocabularies.length,
       );
-      if (totalVocabularies > 0) {
-        await _boxSync.reserveVocabularyQuota(totalVocabularies);
-      }
+      _boxSync.ensureVocabularyQuota(totalVocabularies);
 
       final newGroupId = const Uuid().v4();
       final onlineGroup = localGroup.copyWith(id: newGroupId);

@@ -22,11 +22,12 @@
 
 ### Removed
 
-_Nothing._
+- Vocabulary reservation system (backend and frontend)
 
 ### Deprecated
 
 - Migration of local groups without owner (assigned to the first account signing in). **Will be removed in v2.0.**
+- `reserveVocabularyUpload` is now a no-op. **Endpoint will be removed in v2.0.**
 
 ## 1.1.0 - 2026-10-06
 

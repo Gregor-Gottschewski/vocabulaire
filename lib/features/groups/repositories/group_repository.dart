@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:vocabulaire/features/subscription/services/usage_service.dart';
 import 'package:vocabulaire/features/groups/models/group_draft.dart';
 import 'package:flutter/foundation.dart';
@@ -58,6 +59,16 @@ class GroupRepository {
     return _groupSync.getGroup(groupId);
   }
 
+  /// Lets [write] finish in the background, as it only completes once the
+  /// server has acknowledged it, which does not happen while offline.
+  void _queueWrite(Future<void> write) {
+    unawaited(
+      write.catchError((Object error) {
+        debugPrint('GroupRepository: write failed: $error');
+      }),
+    );
+  }
+
   /// Adds new groups, either as online or local groups.
   Future<void> addGroups(
     List<VocabularyGroup> newGroups, {
@@ -65,7 +76,7 @@ class GroupRepository {
   }) async {
     for (final group in newGroups) {
       if (online) {
-        await _groupSync.addGroup(group);
+        _queueWrite(_groupSync.addGroup(group));
       } else {
         await _localGroups.put(
           group.id,
@@ -94,7 +105,7 @@ class GroupRepository {
       if (group == null) throw StateError('Group with id $groupId not found');
       await _localGroups.put(groupId, group.copyWith(name: name));
     } else {
-      await _groupSync.updateGroupFields(groupId, {'name': name});
+      _queueWrite(_groupSync.updateGroupFields(groupId, {'name': name}));
     }
   }
 
@@ -107,7 +118,7 @@ class GroupRepository {
       }
       await _localGroups.delete(groupId);
     } else {
-      await _groupSync.softDeleteGroup(groupId);
+      _queueWrite(_groupSync.softDeleteGroup(groupId));
     }
   }
 

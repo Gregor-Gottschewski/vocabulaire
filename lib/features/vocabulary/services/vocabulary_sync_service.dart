@@ -127,6 +127,7 @@ class VocabularySyncService {
   ) async {
     final uid = _requireUid();
     const chunkSize = 400;
+    final commits = <Future<void>>[];
     for (var i = 0; i < vocabularies.length; i += chunkSize) {
       final batch = FirebaseFirestore.instance.batch();
       for (final vocabulary in vocabularies.skip(i).take(chunkSize)) {
@@ -137,8 +138,9 @@ class VocabularySyncService {
           'updatedAt': FieldValue.serverTimestamp(),
         });
       }
-      await batch.commit();
+      commits.add(batch.commit());
     }
+    await Future.wait(commits);
   }
 
   Future<void> updateVocabulary(

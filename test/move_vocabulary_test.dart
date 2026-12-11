@@ -32,7 +32,7 @@ class _FullBoxSync implements BoxSyncService {
   List<VocabularyBox> get boxes => const [];
 
   @override
-  Future<void> reserveVocabularyQuota(int count) async =>
+  void ensureVocabularyQuota(int count) =>
       throw AppException(AppError.vocabularyLimitReached);
 
   @override

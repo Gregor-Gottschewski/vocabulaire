@@ -10,7 +10,7 @@ export const GROUP_PATH = "users/{uid}/groups/{groupId}";
 export const BOX_PATH = "users/{uid}/groups/{groupId}/boxes/{boxId}";
 export const VOCABULARY_PATH = "users/{uid}/groups/{groupId}/boxes/{boxId}/vocabularies/{vocabId}";
 
-// Keep in sync with the vocabulary quota check in firestore.rules and vocabularyReservations.ts.
+// Keep in sync with the vocabulary quota check in firestore.rules.
 export const VOCABULARY_LIMIT_PREMIUM = 3000;
 
 async function incrementField(delta: number, ref: DocumentReference, field: string) {
