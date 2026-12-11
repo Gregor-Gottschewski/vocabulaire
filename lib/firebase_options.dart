@@ -17,10 +17,7 @@ import 'package:flutter/foundation.dart'
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
-      throw UnsupportedError(
-        'DefaultFirebaseOptions have not been configured for web - '
-        'you can reconfigure this by running the FlutterFire CLI again.',
-      );
+      return web;
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
@@ -57,7 +54,6 @@ class DefaultFirebaseOptions {
     storageBucket: 'vocabulaire-test.firebasestorage.app',
     iosBundleId: 'me.gregorgott.vocabulaire',
   );
-
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyBEpR4Znn-OgXtsW0T8Vwiq2zuJv2n-rmw',
     appId: '1:67152466070:ios:57f66a1b30abd2b4c8b2b7',
@@ -65,5 +61,14 @@ class DefaultFirebaseOptions {
     projectId: 'vocabulaire-test',
     storageBucket: 'vocabulaire-test.firebasestorage.app',
     iosBundleId: 'me.gregorgott.vocabulaire',
+  );
+  static const FirebaseOptions web = FirebaseOptions(
+    apiKey: 'AIzaSyAy-6HgPA1HiVQqbXwhVcMYx4-am8i4duU',
+    appId: '1:67152466070:web:11341cd601f7e279c8b2b7',
+    messagingSenderId: '67152466070',
+    projectId: 'vocabulaire-test',
+    authDomain: 'vocabulaire-test.firebaseapp.com',
+    storageBucket: 'vocabulaire-test.firebasestorage.app',
+    measurementId: 'G-7MF8K8V361',
   );
 }

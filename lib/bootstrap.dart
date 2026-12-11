@@ -8,7 +8,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart'
-    show kReleaseMode, kDebugMode, PlatformDispatcher, debugPrint;
+    show PlatformDispatcher, debugPrint, kDebugMode, kIsWeb, kReleaseMode;
 import 'package:flutter/widgets.dart';
 import 'package:vocabulaire/app/app.dart';
 import 'package:vocabulaire/flavors.dart';
@@ -58,28 +58,33 @@ Future<void> bootstrap(Flavor flavor) async {
     providerApple: kReleaseMode || !_useDebugProvider
         ? const AppleAppAttestWithDeviceCheckFallbackProvider()
         : const AppleDebugProvider(debugToken: _debugToken),
+    providerWeb: kReleaseMode || !_useDebugProvider
+        ? null
+        : WebDebugProvider(),
   );
 
-  await Hive.initFlutter();
-  await AppPaths.init();
+  if (!kIsWeb) {
+    await Hive.initFlutter();
+    await AppPaths.init();
 
-  Hive.registerAdapter(VocabularyAdapter());
-  Hive.registerAdapter(VocabularyBoxAdapter());
-  Hive.registerAdapter(AppSettingsAdapter());
-  Hive.registerAdapter(PendingAudioUploadAdapter());
-  Hive.registerAdapter(ConjugationAdapter());
-  Hive.registerAdapter(VocabularyGroupAdapter());
+    Hive.registerAdapter(VocabularyAdapter());
+    Hive.registerAdapter(VocabularyBoxAdapter());
+    Hive.registerAdapter(AppSettingsAdapter());
+    Hive.registerAdapter(PendingAudioUploadAdapter());
+    Hive.registerAdapter(ConjugationAdapter());
+    Hive.registerAdapter(VocabularyGroupAdapter());
 
-  try {
-    await Hive.openBox<VocabularyBox>('boxes');
-    await Hive.openBox<VocabularyGroup>('groups');
-    await Hive.openBox<AppSettings>(SettingsController.settingsBoxName);
-    await Hive.openBox<PendingAudioUpload>('pendingAudioUploads');
-  } on FileSystemException catch (_) {
-    debugPrint(
-      "Hive box file locked. Another instance of Vocabulaire is running.",
-    );
-    exit(1);
+    try {
+      await Hive.openBox<VocabularyBox>('boxes');
+      await Hive.openBox<VocabularyGroup>('groups');
+      await Hive.openBox<AppSettings>(SettingsController.settingsBoxName);
+      await Hive.openBox<PendingAudioUpload>('pendingAudioUploads');
+    } on FileSystemException catch (_) {
+      debugPrint(
+        "Hive box file locked. Another instance of Vocabulaire is running.",
+      );
+      exit(1);
+    }
   }
 
   runApp(const MyApp());
