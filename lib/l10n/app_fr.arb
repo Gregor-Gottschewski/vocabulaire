@@ -47,6 +47,9 @@
   "settingsSyncStatusSyncing": "Synchronisation…",
   "settingsSyncStatusOffline": "Hors ligne",
   "settingsLicenses": "Licences",
+  "licensesOpenSource": "Licences open source",
+  "tatoebaDescription": "Vocabulaire utilise Tatoeba, une collection de phrases et de traductions entretenue par sa communauté, pour proposer des phrases d’exemple pour votre vocabulaire. Les phrases et les enregistrements audio proviennent des contributeurs de Tatoeba et sont soumis à leurs licences respectives.",
+  "tatoebaTermsOfUse": "Conditions d’utilisation de Tatoeba",
   "settingsVersion": "Version",
   "settingsGithub": "Vocabulaire à GitHub",
   "settingsPrivacyPolicy": "Politique de confidentialité",
@@ -145,6 +148,7 @@
   "reviewGood": "Bien",
   "reviewEasy": "Facile",
   "reviewSkip": "Passer",
+  "reviewRevert": "Annuler",
   "reviewExample": "Exemple : {example}",
   "@reviewExample": {
     "placeholders": {
@@ -153,6 +157,18 @@
       }
     }
   },
+  "reviewSummaryTitle": "{count, plural, =1{1 mot évalué} other{{count} mots évalués}}",
+  "@reviewSummaryTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewSummaryNext": "Session suivante ?",
+  "reviewCancel": "Annuler",
+  "reviewContinue": "Continuer",
+  "reviewNothingLeft": "Il n'y a plus rien à apprendre pour le moment.",
   "boxDetailDescription": "Description",
   "boxTileNoDescription": "Aucune description disponible",
   "boxDetailFlipLanguages": "Inverser les langues",
@@ -189,6 +205,12 @@
   "groupDetailActionsSheetTitle": "Modifier cette groupe.",
   "editAction": "Modifier",
   "export": "Exporter",
+  "exportBoxTitle": "Exporter {name}",
+  "@exportBoxTitle": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
   "exportProgressDialogTitle": "Exporter la progression d'apprentissage ?",
   "exportProgressDialogMessage": "Veux-tu aussi enregistrer ta progression d'apprentissage ?",
   "groupDetailImportAction": "Importer",
@@ -244,6 +266,7 @@
   "errorVocabularyLimitReached": "Limite de vocabulaire en ligne atteinte. Rends une boîte locale pour libérer de la place pour du nouveau vocabulaire en ligne.",
   "errorGroupLimitReached": "Limite de 1000 groupes atteinte.",
   "errorBoxLimitPerGroupReached": "Limite de 800 boîtes par groupe atteinte.",
+  "errorAudioDownloadFailed": "Un enregistrement audio n’a pas pu être téléchargé. Rien n’a été déplacé. Vérifie ta connexion et réessaie.",
   "errorAudioStorageLimitReached": "Limite de stockage audio atteinte. Rends une boîte locale pour libérer de l'espace de stockage.",
   "editVocabGenerateAudio": "Générer",
   "editVocabOverwriteAudioTitle": "Remplacer l'enregistrement ?",
@@ -266,6 +289,7 @@
   "registerTitle": "Tu es nouveau ici ?",
   "loginEmailLabel": "E-mail",
   "loginPasswordLabel": "Mot de passe",
+  "loginRepeatPasswordLabel": "Répéter le mot de passe",
   "loginSubmitButton": "Se connecter",
   "registerSubmitButton": "Créer un compte",
   "loginSwitchToRegister": "Pas encore de compte ? S'inscrire",
@@ -421,5 +445,15 @@
   },
   "errorSubscriptionAlreadyLinkedUnknown": "Cet abonnement est déjà lié à un autre compte. Supprime d'abord ce compte, puis restaure à nouveau l'achat.",
   "chooseBoxMoveTitle": "Déplacer le vocabulaire « {word} »",
-  "editVocabMove": "Déplacer le vocabulaire"
+  "editVocabMove": "Déplacer le vocabulaire",
+  "sentenceFinderDiscard": "Rejeter",
+  "sentenceFinderPlay": "Écouter",
+  "sentenceFinderEmpty": "Aucune phrase d'exemple trouvée.",
+  "sentenceFinderError": "Impossible de charger les phrases.",
+  "sentenceFinderRetry": "Réessayer",
+  "editVocabFindSentences": "Générer des phrases…",
+  "sentenceSearchTitle": "Recherche de phrases",
+  "sentenceSearchHint": "Saisis le terme de recherche. Il est recommandé de supprimer les ajouts comme les articles.",
+  "sentenceSearchField": "Terme de recherche",
+  "sentenceSearchStart": "Chercher des phrases"
 }

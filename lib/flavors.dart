@@ -9,12 +9,19 @@ class FlavorConfig {
   final String appName;
   final FirebaseOptions firebaseOptions;
 
-  FlavorConfig._({required this.flavor, required this.appName, required this.firebaseOptions});
+  FlavorConfig._({
+    required this.flavor,
+    required this.appName,
+    required this.firebaseOptions,
+  });
 
   static FlavorConfig? _instance;
 
   static FlavorConfig get instance {
-    assert(_instance != null, 'FlavorConfig.init() must be called before FlavorConfig.instance is accessed');
+    assert(
+      _instance != null,
+      'FlavorConfig.init() must be called before FlavorConfig.instance is accessed',
+    );
     return _instance!;
   }
 

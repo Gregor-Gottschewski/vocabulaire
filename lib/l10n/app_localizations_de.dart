@@ -1,3 +1,5 @@
+// ignore_for_file: deprecated_member_use
+
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
 import 'app_localizations.dart';
@@ -112,6 +114,16 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get settingsLicenses => 'Lizenzen';
+
+  @override
+  String get licensesOpenSource => 'Open-Source-Lizenzen';
+
+  @override
+  String get tatoebaDescription =>
+      'Vocabulaire nutzt Tatoeba, eine von der Community gepflegte Sammlung von Sätzen und Übersetzungen, um Beispielsätze für deine Vokabeln vorzuschlagen. Die Sätze und Audioaufnahmen stammen von den Mitwirkenden bei Tatoeba und unterliegen deren jeweiligen Lizenzen.';
+
+  @override
+  String get tatoebaTermsOfUse => 'Nutzungsbedingungen von Tatoeba';
 
   @override
   String get settingsVersion => 'Version';
@@ -282,9 +294,35 @@ class AppLocalizationsDe extends AppLocalizations {
   String get reviewSkip => 'Überspringen';
 
   @override
+  String get reviewRevert => 'Rückgängig';
+
+  @override
   String reviewExample(String example) {
     return 'Beispiel: $example';
   }
+
+  @override
+  String reviewSummaryTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Vokabeln bewertet',
+      one: '1 Vokabel bewertet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reviewSummaryNext => 'Nächste Sitzung?';
+
+  @override
+  String get reviewCancel => 'Abbrechen';
+
+  @override
+  String get reviewContinue => 'Weiter';
+
+  @override
+  String get reviewNothingLeft => 'Im Moment gibt es nichts mehr zu lernen.';
 
   @override
   String get boxDetailDescription => 'Beschreibung';
@@ -347,6 +385,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get export => 'Exportieren';
+
+  @override
+  String exportBoxTitle(String name) {
+    return '$name exportieren';
+  }
 
   @override
   String get exportProgressDialogTitle => 'Lernfortschritt exportieren?';
@@ -492,6 +535,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Limit von 800 Boxen pro Gruppe erreicht.';
 
   @override
+  String get errorAudioDownloadFailed =>
+      'Eine Audioaufnahme konnte nicht heruntergeladen werden. Es wurde nichts verschoben. Bitte prüfe deine Verbindung und versuche es erneut.';
+
+  @override
   String get errorAudioStorageLimitReached =>
       'Audio-Speicherlimit erreicht. Lagere eine Box aus, um Speicherplatz freizugeben.';
 
@@ -568,6 +615,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get loginPasswordLabel => 'Passwort';
+
+  @override
+  String get loginRepeatPasswordLabel => 'Passwort wiederholen';
 
   @override
   String get loginSubmitButton => 'Anmelden';
@@ -972,4 +1022,35 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get editVocabMove => 'Vokabel verschieben';
+
+  @override
+  String get sentenceFinderDiscard => 'Verwerfen';
+
+  @override
+  String get sentenceFinderPlay => 'Anhören';
+
+  @override
+  String get sentenceFinderEmpty => 'Keine Beispielsätze gefunden.';
+
+  @override
+  String get sentenceFinderError => 'Sätze konnten nicht geladen werden.';
+
+  @override
+  String get sentenceFinderRetry => 'Erneut versuchen';
+
+  @override
+  String get editVocabFindSentences => 'Sätze generieren…';
+
+  @override
+  String get sentenceSearchTitle => 'Satzsuche';
+
+  @override
+  String get sentenceSearchHint =>
+      'Gebe den Suchbegriff ein. Es wird empfohlen, Zusätze wie Artikel zu entfernen.';
+
+  @override
+  String get sentenceSearchField => 'Suchbegriff';
+
+  @override
+  String get sentenceSearchStart => 'Sätze suchen';
 }

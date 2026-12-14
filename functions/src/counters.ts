@@ -1,18 +1,16 @@
-import {FieldValue, getFirestore} from "firebase-admin/firestore";
+import {DocumentReference, FieldValue, getFirestore} from "firebase-admin/firestore";
 import {onDocumentCreated, onDocumentDeleted} from "firebase-functions/v2/firestore";
 import {onObjectDeleted, onObjectFinalized, StorageEvent} from "firebase-functions/v2/storage";
 import {consumeReservation, releaseReservation} from "./audioReservations";
-import {AUDIO_PATH_PATTERN} from "./storagePaths";
+import {AUDIO_PATH_PATTERN, audioFileNames} from "./storagePaths";
 import {userExists} from "./userGuard";
-import {firestore} from "firebase-admin";
-import DocumentReference = firestore.DocumentReference;
 
 export const REGION = "europe-west1";
 export const GROUP_PATH = "users/{uid}/groups/{groupId}";
 export const BOX_PATH = "users/{uid}/groups/{groupId}/boxes/{boxId}";
 export const VOCABULARY_PATH = "users/{uid}/groups/{groupId}/boxes/{boxId}/vocabularies/{vocabId}";
 
-// Keep in sync with the vocabulary quota check in firestore.rules and vocabularyReservations.ts.
+// Keep in sync with the vocabulary quota check in firestore.rules.
 export const VOCABULARY_LIMIT_PREMIUM = 3000;
 
 async function incrementField(delta: number, ref: DocumentReference, field: string) {
@@ -108,7 +106,9 @@ export const onVocabularyDeleted = onDocumentDeleted(
         }
 
         await adjustRateLimitField(event.params.uid, "vocabularyCountOnline", -1);
-        await releaseReservation(event.params.uid, `${event.params.vocabId}.m4a`);
+        await Promise.all(
+            audioFileNames(event.params.vocabId).map((name) => releaseReservation(event.params.uid, name))
+        );
     }
 );
 

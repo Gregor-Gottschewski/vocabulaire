@@ -1,8 +1,9 @@
+// ignore_for_file: deprecated_member_use
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_de.dart';
@@ -79,8 +80,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -88,9 +88,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -297,6 +295,24 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Lizenzen'**
   String get settingsLicenses;
+
+  /// No description provided for @licensesOpenSource.
+  ///
+  /// In de, this message translates to:
+  /// **'Open-Source-Lizenzen'**
+  String get licensesOpenSource;
+
+  /// No description provided for @tatoebaDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Vocabulaire nutzt Tatoeba, eine von der Community gepflegte Sammlung von Sätzen und Übersetzungen, um Beispielsätze für deine Vokabeln vorzuschlagen. Die Sätze und Audioaufnahmen stammen von den Mitwirkenden bei Tatoeba und unterliegen deren jeweiligen Lizenzen.'**
+  String get tatoebaDescription;
+
+  /// No description provided for @tatoebaTermsOfUse.
+  ///
+  /// In de, this message translates to:
+  /// **'Nutzungsbedingungen von Tatoeba'**
+  String get tatoebaTermsOfUse;
 
   /// No description provided for @settingsVersion.
   ///
@@ -598,11 +614,47 @@ abstract class AppLocalizations {
   /// **'Überspringen'**
   String get reviewSkip;
 
+  /// No description provided for @reviewRevert.
+  ///
+  /// In de, this message translates to:
+  /// **'Rückgängig'**
+  String get reviewRevert;
+
   /// No description provided for @reviewExample.
   ///
   /// In de, this message translates to:
   /// **'Beispiel: {example}'**
   String reviewExample(String example);
+
+  /// No description provided for @reviewSummaryTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{1 Vokabel bewertet} other{{count} Vokabeln bewertet}}'**
+  String reviewSummaryTitle(int count);
+
+  /// No description provided for @reviewSummaryNext.
+  ///
+  /// In de, this message translates to:
+  /// **'Nächste Sitzung?'**
+  String get reviewSummaryNext;
+
+  /// No description provided for @reviewCancel.
+  ///
+  /// In de, this message translates to:
+  /// **'Abbrechen'**
+  String get reviewCancel;
+
+  /// No description provided for @reviewContinue.
+  ///
+  /// In de, this message translates to:
+  /// **'Weiter'**
+  String get reviewContinue;
+
+  /// No description provided for @reviewNothingLeft.
+  ///
+  /// In de, this message translates to:
+  /// **'Im Moment gibt es nichts mehr zu lernen.'**
+  String get reviewNothingLeft;
 
   /// No description provided for @boxDetailDescription.
   ///
@@ -717,6 +769,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Exportieren'**
   String get export;
+
+  /// No description provided for @exportBoxTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} exportieren'**
+  String exportBoxTitle(String name);
 
   /// No description provided for @exportProgressDialogTitle.
   ///
@@ -964,6 +1022,12 @@ abstract class AppLocalizations {
   /// **'Limit von 800 Boxen pro Gruppe erreicht.'**
   String get errorBoxLimitPerGroupReached;
 
+  /// No description provided for @errorAudioDownloadFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Eine Audioaufnahme konnte nicht heruntergeladen werden. Es wurde nichts verschoben. Bitte prüfe deine Verbindung und versuche es erneut.'**
+  String get errorAudioDownloadFailed;
+
   /// No description provided for @errorAudioStorageLimitReached.
   ///
   /// In de, this message translates to:
@@ -1095,6 +1159,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Passwort'**
   String get loginPasswordLabel;
+
+  /// No description provided for @loginRepeatPasswordLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Passwort wiederholen'**
+  String get loginRepeatPasswordLabel;
 
   /// No description provided for @loginSubmitButton.
   ///
@@ -1803,6 +1873,66 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Vokabel verschieben'**
   String get editVocabMove;
+
+  /// No description provided for @sentenceFinderDiscard.
+  ///
+  /// In de, this message translates to:
+  /// **'Verwerfen'**
+  String get sentenceFinderDiscard;
+
+  /// No description provided for @sentenceFinderPlay.
+  ///
+  /// In de, this message translates to:
+  /// **'Anhören'**
+  String get sentenceFinderPlay;
+
+  /// No description provided for @sentenceFinderEmpty.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Beispielsätze gefunden.'**
+  String get sentenceFinderEmpty;
+
+  /// No description provided for @sentenceFinderError.
+  ///
+  /// In de, this message translates to:
+  /// **'Sätze konnten nicht geladen werden.'**
+  String get sentenceFinderError;
+
+  /// No description provided for @sentenceFinderRetry.
+  ///
+  /// In de, this message translates to:
+  /// **'Erneut versuchen'**
+  String get sentenceFinderRetry;
+
+  /// No description provided for @editVocabFindSentences.
+  ///
+  /// In de, this message translates to:
+  /// **'Sätze generieren…'**
+  String get editVocabFindSentences;
+
+  /// No description provided for @sentenceSearchTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Satzsuche'**
+  String get sentenceSearchTitle;
+
+  /// No description provided for @sentenceSearchHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Gebe den Suchbegriff ein. Es wird empfohlen, Zusätze wie Artikel zu entfernen.'**
+  String get sentenceSearchHint;
+
+  /// No description provided for @sentenceSearchField.
+  ///
+  /// In de, this message translates to:
+  /// **'Suchbegriff'**
+  String get sentenceSearchField;
+
+  /// No description provided for @sentenceSearchStart.
+  ///
+  /// In de, this message translates to:
+  /// **'Sätze suchen'**
+  String get sentenceSearchStart;
 }
 
 class _AppLocalizationsDelegate

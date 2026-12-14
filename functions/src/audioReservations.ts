@@ -23,6 +23,16 @@ function validateId(raw: unknown, label: string): string {
     return id;
 }
 
+const AUDIO_EXTENSIONS = ["m4a", "mp3"];
+
+function validateExtension(raw: unknown): string {
+    if (raw === undefined || raw === null) return "m4a";
+    if (typeof raw !== "string" || !AUDIO_EXTENSIONS.includes(raw)) {
+        throw new HttpsError("invalid-argument", "Invalid audio extension.");
+    }
+    return raw;
+}
+
 function validateSizeBytes(raw: unknown): number {
     const size = typeof raw === "number" ? raw : NaN;
     if (!Number.isFinite(size) || size <= 0 || size > AUDIO_STORAGE_LIMIT_BYTES) {
@@ -45,7 +55,7 @@ export const reserveAudioUpload = onCall(
         const boxId = validateId(request.data?.boxId, "box id");
         const vocabId = validateId(request.data?.vocabId, "vocabulary id");
         const sizeBytes = validateSizeBytes(request.data?.sizeBytes);
-        const fileName = `${vocabId}.m4a`;
+        const fileName = `${vocabId}.${validateExtension(request.data?.extension)}`;
 
         const db = getFirestore();
         const rateLimitRef = db.collection("rateLimits").doc(uid);

@@ -8,7 +8,7 @@ nav_order: 2
 
 # Firebase Functions
 
-This project uses Firebase functions for speech synthesizing over the Google TTS API.
+This project uses Firebase functions for speech synthesizing with Gemini TTS (Gemini Enterprise API, `eu` endpoint).
 All function code is stored in `/functions`.
 
 ## Deploy Code to Production

@@ -47,6 +47,9 @@
   "settingsSyncStatusSyncing": "Wird synchronisiert…",
   "settingsSyncStatusOffline": "Offline",
   "settingsLicenses": "Lizenzen",
+  "licensesOpenSource": "Open-Source-Lizenzen",
+  "tatoebaDescription": "Vocabulaire nutzt Tatoeba, eine von der Community gepflegte Sammlung von Sätzen und Übersetzungen, um Beispielsätze für deine Vokabeln vorzuschlagen. Die Sätze und Audioaufnahmen stammen von den Mitwirkenden bei Tatoeba und unterliegen deren jeweiligen Lizenzen.",
+  "tatoebaTermsOfUse": "Nutzungsbedingungen von Tatoeba",
   "settingsVersion": "Version",
   "settingsGithub": "Vocabulaire auf GitHub",
   "settingsPrivacyPolicy": "Datenschutzerklärung",
@@ -145,6 +148,7 @@
   "reviewGood": "Gut",
   "reviewEasy": "Einfach",
   "reviewSkip": "Überspringen",
+  "reviewRevert": "Rückgängig",
   "reviewExample": "Beispiel: {example}",
   "@reviewExample": {
     "placeholders": {
@@ -153,6 +157,18 @@
       }
     }
   },
+  "reviewSummaryTitle": "{count, plural, =1{1 Vokabel bewertet} other{{count} Vokabeln bewertet}}",
+  "@reviewSummaryTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewSummaryNext": "Nächste Sitzung?",
+  "reviewCancel": "Abbrechen",
+  "reviewContinue": "Weiter",
+  "reviewNothingLeft": "Im Moment gibt es nichts mehr zu lernen.",
   "boxDetailDescription": "Beschreibung",
   "boxTileNoDescription": "Keine Beschreibung vorhanden",
   "boxDetailFlipLanguages": "Sprachen tauschen",
@@ -189,6 +205,12 @@
   "groupDetailActionsSheetTitle": "Diese Gruppe bearbeiten.",
   "editAction": "Bearbeiten",
   "export": "Exportieren",
+  "exportBoxTitle": "{name} exportieren",
+  "@exportBoxTitle": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
   "exportProgressDialogTitle": "Lernfortschritt exportieren?",
   "exportProgressDialogMessage": "Soll auch dein Lernfortschritt gespeichert werden?",
   "groupDetailImportAction": "Importieren",
@@ -244,6 +266,7 @@
   "errorVocabularyLimitReached": "Vokabel-Limit für Online-Boxen erreicht. Lagere eine Box aus, um Platz für neue Online-Vokabeln zu schaffen.",
   "errorGroupLimitReached": "Limit von 1000 Gruppen erreicht.",
   "errorBoxLimitPerGroupReached": "Limit von 800 Boxen pro Gruppe erreicht.",
+  "errorAudioDownloadFailed": "Eine Audioaufnahme konnte nicht heruntergeladen werden. Es wurde nichts verschoben. Bitte prüfe deine Verbindung und versuche es erneut.",
   "errorAudioStorageLimitReached": "Audio-Speicherlimit erreicht. Lagere eine Box aus, um Speicherplatz freizugeben.",
   "editVocabGenerateAudio": "Generieren",
   "editVocabOverwriteAudioTitle": "Aufnahme überschreiben?",
@@ -266,6 +289,7 @@
   "registerTitle": "Neu hier?",
   "loginEmailLabel": "E-Mail",
   "loginPasswordLabel": "Passwort",
+  "loginRepeatPasswordLabel": "Passwort wiederholen",
   "loginSubmitButton": "Anmelden",
   "registerSubmitButton": "Konto erstellen",
   "loginSwitchToRegister": "Noch kein Konto? Registrieren",
@@ -449,5 +473,15 @@
       }
     }
   },
-  "editVocabMove": "Vokabel verschieben"
+  "editVocabMove": "Vokabel verschieben",
+  "sentenceFinderDiscard": "Verwerfen",
+  "sentenceFinderPlay": "Anhören",
+  "sentenceFinderEmpty": "Keine Beispielsätze gefunden.",
+  "sentenceFinderError": "Sätze konnten nicht geladen werden.",
+  "sentenceFinderRetry": "Erneut versuchen",
+  "editVocabFindSentences": "Sätze generieren…",
+  "sentenceSearchTitle": "Satzsuche",
+  "sentenceSearchHint": "Gebe den Suchbegriff ein. Es wird empfohlen, Zusätze wie Artikel zu entfernen.",
+  "sentenceSearchField": "Suchbegriff",
+  "sentenceSearchStart": "Sätze suchen"
 }
